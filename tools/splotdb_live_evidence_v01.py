@@ -9,6 +9,7 @@ No gold labels are used or inferred for new claims.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import sys
@@ -31,6 +32,8 @@ from scifact_e2e_common import rrf, select_sentences  # noqa: E402
 
 DEFAULT_DB = Path('runs/scifact_index/splot.db')
 DEFAULT_CORPUS = Path('data/scifact_official/data/corpus.jsonl')
+DEFAULT_INDEX_CORPUS = Path('data/scifact/corpus.jsonl')  # BEIR file the index was built from
+SCIFACT_DOCS = 5183  # informative sanity value only; identity is checked by ids/text/hash
 DEFAULT_DETECTOR = Path('runs/scifact_detection_train_20261114_220614/best_model')
 DEFAULT_STANCE = Path('runs/scifact_evidence_train_20261114_185020/best_model')
 MAX_CLAIM = 1200
@@ -88,6 +91,79 @@ def result_record(doc: dict, p_evidence: float, stance: list[float], selected_id
     return result
 
 
+def file_sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with Path(path).open('rb') as f:
+        for block in iter(lambda: f.read(1 << 20), b''):
+            h.update(block)
+    return h.hexdigest()
+
+
+def corpus_index_text(doc: dict) -> str:
+    """DB text as written by benchmark_scifact_biomedical.text_for_embedding."""
+    abstract = ' '.join(s.strip() for s in doc.get('abstract') or [] if s.strip())
+    return '\n'.join(p for p in (str(doc.get('title') or '').strip(), abstract) if p)
+
+
+def _sample(ids, n: int = 5) -> str:
+    ids = sorted(ids, key=lambda x: (len(x), x))
+    return ', '.join(ids[:n]) + (f' ... (+{len(ids)-n})' if len(ids) > n else '')
+
+
+def verify_corpus_identity(db_path: Path, corpus: dict, corpus_path: Path,
+                           manifest_path: Path | None = None, index_corpus: Path | None = None,
+                           manifest_required: bool = False) -> dict:
+    """Corpus <-> index identity: same doc-id set, same text, manifest hashes.
+
+    Read-only on db_path. Raises RuntimeError naming a few offending ids.
+    """
+    from splotdb.storage import readonly_connection
+    with readonly_connection(db_path) as con:
+        db_text = {str(i): t for i, t in con.execute(
+            'SELECT id, text FROM documents WHERE collection=?', (COLLECTION,))}
+    missing, extra = set(corpus) - set(db_text), set(db_text) - set(corpus)
+    if missing or extra:
+        raise RuntimeError(
+            f'corpus.jsonl ({len(corpus)}) i kolekcja {COLLECTION!r} w bazie ({len(db_text)}) '
+            f'mają różne zbiory doc_id. Brak w bazie: {len(missing)} [{_sample(missing)}]; '
+            f'nadmiarowe w bazie: {len(extra)} [{_sample(extra)}]')
+    drift = [i for i in db_text if db_text[i] != corpus_index_text(corpus[i])]
+    if drift:
+        raise RuntimeError(f'Tekst w bazie różni się od corpus.jsonl dla {len(drift)} '
+                           f'dokumentów [{_sample(drift)}]; MedCPT i NLI czytałyby różne treści')
+    info = {'documents': len(corpus), 'corpus_sha256': file_sha256(corpus_path),
+            'manifest': None, 'index_corpus_sha256': None}
+    if manifest_required and (manifest_path is None or not Path(manifest_path).is_file()):
+        raise RuntimeError(f'Podany manifest {manifest_path} nie istnieje lub nie jest plikiem')
+    if manifest_path is not None and Path(manifest_path).is_file():
+        try:
+            m = json.loads(Path(manifest_path).read_text(encoding='utf-8'))
+        except (ValueError, UnicodeDecodeError) as e:
+            raise RuntimeError(f'Manifest {manifest_path} nie jest poprawnym JSON: {e}') from None
+        if not isinstance(m, dict):
+            raise RuntimeError(f'Manifest {manifest_path} musi być obiektem JSON')
+        if 'documents' in m and (isinstance(m['documents'], bool) or not isinstance(m['documents'], int)):
+            raise RuntimeError(f'Manifest {manifest_path}: documents musi być liczbą całkowitą, jest {m["documents"]!r}')
+        if 'documents' in m and m['documents'] != len(db_text):
+            raise RuntimeError(f'Manifest {manifest_path}: documents={m["documents"]}, baza ma {len(db_text)}')
+        if m.get('query_corpus_sha256') and m['query_corpus_sha256'] != info['corpus_sha256']:
+            raise RuntimeError(f'SHA-256 {corpus_path} nie zgadza się z query_corpus_sha256 w {manifest_path}')
+        # corpus_sha256 = file the index was built from (BEIR format). Accept the loaded
+        # corpus if it is that same file, else verify the index corpus when available.
+        if m.get('corpus_sha256') and m['corpus_sha256'] != info['corpus_sha256']:
+            if index_corpus is None or not Path(index_corpus).is_file():
+                raise RuntimeError(f'Manifest {manifest_path} wymaga corpus_sha256={m["corpus_sha256"][:12]}..., '
+                                   f'a plik korpusu indeksu jest niedostępny (--index-corpus)')
+            info['index_corpus_sha256'] = file_sha256(index_corpus)
+            if info['index_corpus_sha256'] != m['corpus_sha256']:
+                raise RuntimeError(f'SHA-256 {index_corpus} nie zgadza się z corpus_sha256 w {manifest_path}')
+        info['manifest'] = str(manifest_path)
+    if len(corpus) != SCIFACT_DOCS:
+        print(f'UWAGA: {len(corpus)} abstraktów, oficjalny SciFact ma {SCIFACT_DOCS} '
+              '(tożsamość korpusu i bazy potwierdzona).', file=sys.stderr)
+    return info
+
+
 class EvidenceEngine:
     def __init__(self, args: argparse.Namespace):
         self.args = args
@@ -98,8 +174,14 @@ class EvidenceEngine:
                 raise FileNotFoundError(f'Brak checkpointu: {path}/config.json')
         items = load_jsonl(args.corpus)
         self.corpus = {str(d['doc_id']): d for d in items}
-        if len(self.corpus) != 5183:
-            raise RuntimeError(f'Indeks demonstracyjny wymaga 5183 abstraktów, znaleziono {len(self.corpus)}')
+        if len(self.corpus) != len(items):
+            raise RuntimeError(f'Zduplikowane doc_id w {args.corpus}')
+        # Only the default manifest location may be absent; an explicitly given path must exist.
+        explicit = getattr(args, 'manifest', None)
+        manifest = explicit or args.db.parent / 'index_manifest.json'
+        self.identity = verify_corpus_identity(args.db, self.corpus, args.corpus, manifest,
+                                               getattr(args, 'index_corpus', DEFAULT_INDEX_CORPUS),
+                                               manifest_required=explicit is not None)
         self._temp = None
         self.db = None
 
@@ -108,7 +190,7 @@ class EvidenceEngine:
         self._temp = tempfile.TemporaryDirectory(prefix='splotdb_live_query_')
         try:
             snapshot = Path(self._temp.name) / 'splot.db'
-            snapshot_db(self.args.db, snapshot)
+            snapshot_db(self.args.db, snapshot, expected=len(self.corpus))  # identity verified in __init__
             import torch
             from sentence_transformers import SentenceTransformer
             from transformers import AutoTokenizer, AutoModelForSequenceClassification
@@ -189,7 +271,7 @@ class EvidenceEngine:
                 results.append(result_record(d,float(ps[0]+ps[1]),pn,chosen,self.args.threshold))
         return {
             'query':claim, 'generated_at_utc':datetime.now(timezone.utc).isoformat(),
-            'corpus':'SciFact 5183 local abstracts, static research snapshot',
+            'corpus':f'SciFact {len(self.corpus)} local abstracts, static research snapshot',
             'pipeline':f'HNSW+BM25 -> RRF 50/50 -> MedCPT candidates={self.args.rerank_budget} -> top {self.args.top_docs} docs -> detector/full abstract -> stance/top {self.args.sentences} sentences',
             'reference_status':'NOT_ANNOTATED_FOR_AD_HOC_QUERY',
             'claim_truth_status':'NOT_ESTABLISHED',
@@ -222,7 +304,7 @@ def server_handler(engine: EvidenceEngine):
         def do_GET(self):
             path = urlsplit(self.path).path
             if path == '/api/health':
-                self._json(200, {'status':'ok','corpus_documents':5183,'read_only_source':True})
+                self._json(200, {'status':'ok','corpus_documents':len(engine.corpus),'read_only_source':True})
             elif path == '/':
                 body = UI_FILE.read_bytes()
                 self.send_response(200)
@@ -278,6 +360,9 @@ def parse_args(argv=None):
     group.add_argument('--prepare-only',action='store_true',help='Tylko sprawdź pliki i konfigurację')
     p.add_argument('--db',type=Path,default=DEFAULT_DB)
     p.add_argument('--corpus',type=Path,default=DEFAULT_CORPUS)
+    p.add_argument('--manifest',type=Path,help='Manifest indeksu (domyślnie <db>/../index_manifest.json)')
+    p.add_argument('--index-corpus',type=Path,default=DEFAULT_INDEX_CORPUS,
+                   help='Plik korpusu, z którego zbudowano indeks (sprawdzany z corpus_sha256 manifestu)')
     p.add_argument('--detector',type=Path,default=DEFAULT_DETECTOR)
     p.add_argument('--stance',type=Path,default=DEFAULT_STANCE)
     p.add_argument('--device',choices=['auto','mps','cpu','cuda'],default='auto')
@@ -311,7 +396,7 @@ def main(argv=None):
     a = parse_args(argv)
     engine = EvidenceEngine(a)
     if a.prepare_only:
-        print(f'OK: baza {a.db}; 5183 abstraktów; checkpointy: {a.detector}, {a.stance}')
+        print(f'OK: baza {a.db}; {len(engine.corpus)} abstraktów (zgodne z bazą); checkpointy: {a.detector}, {a.stance}')
         print('Nie ładowano modeli ani nie zmieniono SQLite.')
         return
     with engine:

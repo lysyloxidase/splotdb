@@ -111,7 +111,7 @@ def score_med(model, tokenizer, torch, claim_text, texts, device, batch, length)
     return result
 
 
-def snapshot_db(source, target):
+def snapshot_db(source, target, expected=5183):
     """Open original SQLite in read-only mode; work on a private snapshot.
 
     SplotDB.__init__ performs CREATE/PRAGMA/migration checks, so never call it
@@ -121,8 +121,8 @@ def snapshot_db(source, target):
     sqlite_snapshot(source, target)
     with readonly_connection(target) as dst:
         row=dst.execute('SELECT count(*) FROM documents WHERE collection=?',(COLLECTION,)).fetchone()
-        if not row or row[0]!=5183:
-            raise RuntimeError(f'Expected SciFact 5183 documents, found {row}')
+        if not row or row[0]!=expected:
+            raise RuntimeError(f'Expected SciFact {expected} documents, found {row}')
 
 
 def args_parser():

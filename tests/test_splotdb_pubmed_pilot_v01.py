@@ -98,7 +98,8 @@ class Tests(unittest.TestCase):
             calls = 0
             def get_sentence_embedding_dimension(self): return 3
             def encode(self, texts, **kwargs):
-                self.calls += 1
+                if list(texts) != [mod.PROBE_TEXT]:  # the vector-space fingerprint is not a document re-embedding
+                    self.calls += 1
                 return [[1., 0., 0.] for _ in texts]
         with tempfile.TemporaryDirectory() as td:
             source, database = Path(td)/'papers.jsonl', Path(td)/'index.db'

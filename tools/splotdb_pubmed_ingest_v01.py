@@ -43,52 +43,76 @@ def split_sentences(abstract):
     return [x.strip() for x in re.split(r'(?<=[.!?])\s+(?=[A-Z0-9\[])', text) if x.strip()]
 
 
+def _parse_article(article, search_query, retrieved_at_utc):
+    """-> (pmid, record or None, publication info or None); record None without title/abstract."""
+    medline = article.find('./MedlineCitation')
+    if medline is None: return '', None, None
+    pmid = flatten(medline.find('./PMID'))
+    if not pmid.isdigit(): return '', None, None
+    data = medline.find('./Article')
+    if data is None: return pmid, None, None
+    publication_types = [flatten(node) for node in data.findall('./PublicationTypeList/PublicationType') if flatten(node)]
+    # Retractions need source inspection, never interpreted as valid standalone evidence.
+    retraction_notice = any('retract' in typ.lower() for typ in publication_types)
+    info = ({'publication_types': publication_types, 'retraction_flag': retraction_notice}
+            if data.find('./PublicationTypeList') is not None else None)
+    title = flatten(data.find('./ArticleTitle'))
+    nodes = data.findall('./Abstract/AbstractText')
+    sections = []
+    for node in nodes:
+        val = flatten(node)
+        if not val: continue
+        label = ' '.join((node.get('Label') or node.get('NlmCategory') or '').split())
+        sections.append({'label': label if label.upper() != 'UNASSIGNED' else '', 'text': val})
+    abstract = ' '.join((f"{s['label']}: {s['text']}" if s['label'] else s['text']) for s in sections).strip()
+    if not title or not abstract: return pmid, None, info
+    date = data.find('./Journal/JournalIssue/PubDate')
+    year = flatten(date.find('./Year')) if date is not None else ''
+    if not year and date is not None:
+        match = re.search(r'(18|19|20)\d{2}', flatten(date.find('./MedlineDate')))
+        if match: year = match.group(0)
+    if not re.fullmatch(r'\d{4}', year): year = ''
+    doi = ''
+    for node in article.findall('./PubmedData/ArticleIdList/ArticleId'):
+        if node.attrib.get('IdType', '').lower() == 'doi':
+            doi = flatten(node); break
+    return pmid, {
+        'pmid':pmid,'title':title,'abstract':abstract,'abstract_sections':sections,
+        'doi':doi,'journal':flatten(data.find('./Journal/Title')),
+        'publication_year':int(year) if year else None,
+        'publication_types':publication_types,'retraction_flag':retraction_notice,
+        'source':'PubMed','source_url':f'https://pubmed.ncbi.nlm.nih.gov/{pmid}/',
+        'search_query':search_query,'retrieved_at_utc':retrieved_at_utc,
+        'annotation_status':'NOT_ANNOTATED',
+    }, info
+
+
+def parse_pubmed_xml_with_diagnostics(raw: bytes, search_query: str, retrieved_at_utc: str):
+    """-> (records, diagnostics). Records as parse_pubmed_xml (first usable copy per PMID).
+
+    diagnostics: duplicates [{pmid, copies, conflicting}], returned_without_text
+    {pmid: publication info or None}, skipped_bad_pmid (count of unusable PMIDs).
+    """
+    root = ET.fromstring(raw)
+    result, seen, copies, no_text, bad = [], set(), {}, {}, 0
+    for article in root.findall('.//PubmedArticle'):
+        pmid, record, info = _parse_article(article, search_query, retrieved_at_utc)
+        if not pmid:
+            bad += 1; continue
+        copies.setdefault(pmid, []).append(json.dumps(record or info, sort_keys=True))
+        if record is None:
+            no_text.setdefault(pmid, info)
+        elif pmid not in seen:
+            seen.add(pmid); result.append(record)
+    duplicates = [{'pmid': p, 'copies': len(c), 'conflicting': len(set(c)) > 1}
+                  for p, c in copies.items() if len(c) > 1]
+    return result, {'duplicates': duplicates, 'skipped_bad_pmid': bad,
+                    'returned_without_text': {p: i for p, i in no_text.items() if p not in seen}}
+
+
 def parse_pubmed_xml(raw: bytes, search_query: str, retrieved_at_utc: str):
     """Parse original PubMed XML. Skip records lacking abstract/PMID."""
-    root = ET.fromstring(raw)
-    result = []
-    seen = set()
-    for article in root.findall('.//PubmedArticle'):
-        medline = article.find('./MedlineCitation')
-        if medline is None: continue
-        pmid = flatten(medline.find('./PMID'))
-        if not pmid.isdigit() or pmid in seen: continue
-        data = medline.find('./Article')
-        if data is None: continue
-        title = flatten(data.find('./ArticleTitle'))
-        nodes = data.findall('./Abstract/AbstractText')
-        sections = []
-        for node in nodes:
-            val = flatten(node)
-            if not val: continue
-            label = ' '.join((node.get('Label') or node.get('NlmCategory') or '').split())
-            sections.append({'label': label if label.upper() != 'UNASSIGNED' else '', 'text': val})
-        abstract = ' '.join((f"{s['label']}: {s['text']}" if s['label'] else s['text']) for s in sections).strip()
-        if not title or not abstract: continue
-        date = data.find('./Journal/JournalIssue/PubDate')
-        year = flatten(date.find('./Year')) if date is not None else ''
-        if not year and date is not None:
-            match = re.search(r'(18|19|20)\d{2}', flatten(date.find('./MedlineDate')))
-            if match: year = match.group(0)
-        if not re.fullmatch(r'\d{4}', year): year = ''
-        doi = ''
-        for node in article.findall('./PubmedData/ArticleIdList/ArticleId'):
-            if node.attrib.get('IdType', '').lower() == 'doi':
-                doi = flatten(node); break
-        publication_types = [flatten(node) for node in data.findall('./PublicationTypeList/PublicationType') if flatten(node)]
-        # Retractions need source inspection, never interpreted as valid standalone evidence.
-        retraction_notice = any('retract' in typ.lower() for typ in publication_types)
-        result.append({
-            'pmid':pmid,'title':title,'abstract':abstract,'abstract_sections':sections,
-            'doi':doi,'journal':flatten(data.find('./Journal/Title')),
-            'publication_year':int(year) if year else None,
-            'publication_types':publication_types,'retraction_flag':retraction_notice,
-            'source':'PubMed','source_url':f'https://pubmed.ncbi.nlm.nih.gov/{pmid}/',
-            'search_query':search_query,'retrieved_at_utc':retrieved_at_utc,
-            'annotation_status':'NOT_ANNOTATED',
-        })
-        seen.add(pmid)
-    return result
+    return parse_pubmed_xml_with_diagnostics(raw, search_query, retrieved_at_utc)[0]
 
 
 class NCBIClient:
@@ -197,27 +221,64 @@ def refresh_input(source, output):
     return rows
 
 
+EVIDENCE_FIELDS = ('publication_types', 'retraction_flag')
+
+
+def _require_review(record):
+    """Same invalidation as a text change: demote annotation, keep the previous status."""
+    record['source_refresh']['annotations_require_review'] = True
+    record['source_refresh'].setdefault('previous_annotation_status', record.get('annotation_status', 'NOT_ANNOTATED'))
+    record['annotation_status'] = 'NOT_ANNOTATED'
+
+
+def _log_evidence_change(record, old, changed, stamp):
+    """Append retraction/publication-type changes to source_refresh.evidence_invalidated."""
+    fields = [k for k in EVIDENCE_FIELDS if k in changed]
+    if not fields: return False
+    refresh = record['source_refresh']
+    refresh['evidence_invalidated'] = list(refresh.get('evidence_invalidated') or []) + [{
+        'reason': 'RETRACTION_STATUS_CHANGED' if 'retraction_flag' in fields else 'PUBLICATION_TYPES_CHANGED',
+        'detected_at_utc': stamp, 'fields': fields,
+        'from': {k: old.get(k) for k in fields}, 'to': {k: record.get(k) for k in fields}}]
+    return True
+
+
+def _differs(key, old, new):
+    # NCBI may reorder publication types; only a different set is a change.
+    if key == 'publication_types':
+        return sorted(old or []) != sorted(new or [])
+    return old != new
+
+
 def refresh_papers(client, source, output):
     """Refetch saved PMIDs without a new search; publish a separate corpus.
 
     Records omitted by EFetch or lacking an abstract stay present and are
-    explicitly marked as not refreshed. Failures never replace the source.
+    explicitly marked as not refreshed; retraction/publication types returned
+    without an abstract still update the retained record. Retraction or
+    publication-type changes require annotation review like text changes.
+    A conflicting duplicate PMID aborts. Failures never replace the source.
     """
     from splotdb.storage import atomic_write_jsonl, file_sha256
     source, output = Path(source), Path(output)
     before = file_sha256(source)
     existing = refresh_input(source, output)
     stamp = datetime.now(timezone.utc).isoformat()
-    fetched = {}
+    fetched, no_text, duplicates = {}, {}, []
     for start in range(0, len(existing), 60):
         requested = [row['pmid'] for row in existing[start:start + 60]]
         raw = client.request('efetch.fcgi', {'db': 'pubmed', 'id': ','.join(requested),
                              'retmode': 'xml'}, method='POST')
-        for row in parse_pubmed_xml(raw, '', stamp):
-            pmid = row['pmid']
-            if pmid not in requested or pmid in fetched:
+        rows, diag = parse_pubmed_xml_with_diagnostics(raw, '', stamp)
+        # Unrequested text-less records carry nothing usable; ignored as before.
+        bare = {p: i for p, i in diag['returned_without_text'].items() if p in requested}
+        dup = {d['pmid']: d['conflicting'] for d in diag['duplicates'] if d['pmid'] in requested}
+        for pmid in [row['pmid'] for row in rows] + list(bare):
+            if pmid not in requested or pmid in fetched or pmid in no_text or dup.get(pmid):
                 raise ValueError('Unexpected or duplicate PMID in refresh response: ' + pmid)
-            fetched[pmid] = row
+        duplicates.extend(dup)
+        fetched.update((row['pmid'], row) for row in rows)
+        no_text.update(bare)
     result, missing, changed_ids = [], [], []
     source_fields = set(METADATA_FIELDS) - {
         'search_query', 'retrieved_at_utc', 'annotation_status', 'source_refresh'}
@@ -226,10 +287,23 @@ def refresh_papers(client, source, output):
         fresh = fetched.get(pmid)
         if fresh is None:
             missing.append(pmid)
-            result.append({**old, 'source_refresh': {**(old.get('source_refresh') or {}),
-                'status': 'NOT_RETURNED_RETAINED', 'attempted_at_utc': stamp}})
+            record = {**old, 'source_refresh': {**(old.get('source_refresh') or {}),
+                'status': 'NOT_RETURNED_RETAINED', 'attempted_at_utc': stamp}}
+            # Per-attempt facts are reset each refresh, so an earlier 'returned without text' cannot linger.
+            record['source_refresh']['returned_without_text'] = pmid in no_text
+            record['source_refresh']['changed_fields'] = []
+            if pmid in no_text:
+                info = no_text[pmid] or {}
+                changed = sorted(k for k in info if _differs(k, old.get(k), info[k]))
+                if changed:
+                    changed_ids.append(pmid)
+                    record.update(info)
+                    record['source_refresh']['changed_fields'] = changed
+                    _log_evidence_change(record, old, changed, stamp)
+                    _require_review(record)
+            result.append(record)
             continue
-        changed = sorted(key for key in source_fields if old.get(key) != fresh.get(key))
+        changed = sorted(key for key in source_fields if _differs(key, old.get(key), fresh.get(key)))
         if changed:
             changed_ids.append(pmid)
         text_changed = bool({'title', 'abstract', 'abstract_sections'} & set(changed))
@@ -240,19 +314,52 @@ def refresh_papers(client, source, output):
                   'source_refresh': {'status': 'REFRESHED', 'checked_at_utc': stamp,
                       'previous_retrieved_at_utc': old.get('retrieved_at_utc'),
                       'changed_fields': changed, 'annotations_require_review': needs_review}}
-        if 'previous_annotation_status' in prior_refresh:
-            record['source_refresh']['previous_annotation_status'] = prior_refresh['previous_annotation_status']
-        if text_changed:
-            record['source_refresh'].setdefault('previous_annotation_status', record['annotation_status'])
-            record['annotation_status'] = 'NOT_ANNOTATED'
+        for key in ('previous_annotation_status', 'evidence_invalidated'):
+            if key in prior_refresh:
+                record['source_refresh'][key] = prior_refresh[key]
+        if _log_evidence_change(record, old, changed, stamp) or text_changed:
+            _require_review(record)
         result.append(record)
     if file_sha256(source) != before:
         raise RuntimeError('Source corpus changed during refresh; no output published')
     atomic_write_jsonl(output, result, overwrite=False)
     return {'records': len(result), 'refreshed': len(fetched), 'changed_pmids': changed_ids,
-            'not_refreshed_pmids': missing, 'source_sha256': before,
+            'not_refreshed_pmids': missing, 'returned_without_text_pmids': [p for p in missing if p in no_text],
+            'duplicate_pmids': duplicates, 'source_sha256': before,
             'output_sha256': file_sha256(output), 'output': str(output),
             'checked_at_utc': stamp}
+
+
+PROBE_TEXT = 'Edaravone slowed functional decline in amyotrophic lateral sclerosis (hazard ratio 0.72, 95% CI 0.55-0.94).'
+PROBE_MIN_COSINE = 0.999
+
+
+def embedding_probe(embedder):
+    """Fingerprint of the vector space: catches retrained or modified weights that keep the same model name."""
+    out = embedder.encode([PROBE_TEXT], normalize_embeddings=True, show_progress_bar=False)
+    if len(out) != 1:
+        raise ValueError('Embedding model returned a different number of vectors than input texts')
+    vec = [float(x) for x in out[0]]
+    norm = sum(x * x for x in vec) ** 0.5 or 1.0
+    return [round(x / norm, 6) for x in vec]
+
+
+def embedder_identity(embedder, dims=None, model=None):
+    """Vector-space identity: model id (+revision when known), dims, normalisation.
+
+    Injected embedders may declare model_id/revision; otherwise the HF name or
+    qualified class name identifies them. model overrides (the default loader).
+    """
+    def attr(obj, *names):
+        for name in names:
+            try: obj = getattr(obj, name)
+            except Exception: return None
+        return obj if isinstance(obj, str) and obj.strip() else None
+    model = (model or attr(embedder, 'model_id') or attr(embedder, 'model_card_data', 'base_model')
+             or attr(embedder, 'tokenizer', 'name_or_path')
+             or f'{type(embedder).__module__}.{type(embedder).__qualname__}')
+    revision = attr(embedder, 'revision') or attr(embedder, 'model_card_data', 'base_model_revision')
+    return {'model': model, 'revision': revision, 'dims': dims, 'normalize': True}
 
 
 def index_papers(path, db_path, batch_size=32, embedder=None):
@@ -277,19 +384,37 @@ def index_papers(path, db_path, batch_size=32, embedder=None):
     rows=read_jsonl(path)
     if not rows: raise ValueError('Empty input JSONL')
     if len({r['pmid'] for r in rows})!=len(rows): raise ValueError('Duplicate PMIDs in JSONL')
-    if embedder is None:
+    default=embedder is None
+    if default:
         from sentence_transformers import SentenceTransformer
         embedder=SentenceTransformer(EMBED_MODEL)
     dims=int(embedder.get_sentence_embedding_dimension())
+    ident=embedder_identity(embedder,dims,model=EMBED_MODEL if default else None)
     with SplotDB(db_path) as db:
         db.create_collection(COLLECTION,dims)
-        key='pubmed_embedding_model'
-        current=db._conn.execute('SELECT value FROM schema_state WHERE key=?',(key,)).fetchone()
-        if current and current[0]!=EMBED_MODEL:
-            raise ValueError(f'Embedding model mismatch; stored: {current[0]}')
-        if current is None:
-            with db._conn:
-                db._conn.execute('INSERT INTO schema_state(key,value) VALUES (?,?)',(key,EMBED_MODEL))
+        key,ikey='pubmed_embedding_model','pubmed_embedding_identity'
+        state=lambda k:db._conn.execute('SELECT value FROM schema_state WHERE key=?',(k,)).fetchone()
+        current,stored=state(key),state(ikey)
+        stored=json.loads(stored[0]) if stored else None
+        if current and current[0]!=ident['model']:
+            raise ValueError(f"Embedding model mismatch; stored: {current[0]}, current: {ident['model']}")
+        if stored and (any(stored.get(k)!=ident[k] for k in ('model','dims','normalize'))
+                       or None not in (stored.get('revision'),ident['revision']) and stored['revision']!=ident['revision']):
+            raise ValueError(f'Embedding identity mismatch; refusing to mix vector spaces. stored: {stored}, current: {ident}')
+        pkey='pubmed_embedding_probe';probe=embedding_probe(embedder);old_probe=state(pkey)
+        if old_probe:
+            old_vec=json.loads(old_probe[0]);cos=sum(a*b for a,b in zip(old_vec,probe)) if len(old_vec)==len(probe) else -1.0
+            if cos<PROBE_MIN_COSINE:
+                raise ValueError(f'Embedding space changed (probe cosine {cos:.4f} < {PROBE_MIN_COSINE}); refusing to mix vector spaces '
+                                 f'although the model name is {ident["model"]!r}')
+        with db._conn:
+            if current is None:
+                db._conn.execute('INSERT INTO schema_state(key,value) VALUES (?,?)',(key,ident['model']))
+            if stored is None:
+                db._conn.execute('INSERT INTO schema_state(key,value) VALUES (?,?)',(ikey,json.dumps(ident,sort_keys=True)))
+            if old_probe is None:
+                # Legacy databases adopt the probe of the first run that passes the name/revision checks.
+                db._conn.execute('INSERT INTO schema_state(key,value) VALUES (?,?)',(pkey,json.dumps(probe)))
         to_write=[]
         metadata_updated = skipped_unchanged = skipped_invalid = 0
         for row in rows:
@@ -321,15 +446,16 @@ def index_papers(path, db_path, batch_size=32, embedder=None):
             for (doc_id,text,meta),vec in zip(batch,embeddings):
                 db.upsert(COLLECTION,doc_id,text,vec.tolist() if hasattr(vec,'tolist') else list(vec),meta)
             print(f'  Embedded {min(start+batch_size,len(to_write))}/{len(to_write)}',flush=True)
-        state=db.hnsw_status(COLLECTION)
-        if not state['fresh']:
+        hnsw=db.hnsw_status(COLLECTION)
+        if not hnsw['fresh']:
             print('Building HNSW index...',flush=True)
             db.build_hnsw(COLLECTION)
         stats=db.stats(COLLECTION)
     return {'input_records':len(rows),'upserted':len(to_write)+metadata_updated,
             'embedded':len(to_write),'metadata_updated':metadata_updated,
             'skipped_unchanged':skipped_unchanged,'skipped_invalid':skipped_invalid,
-            'indexed_documents':stats['documents'],'database':str(db_path),'embedding_model':EMBED_MODEL}
+            'indexed_documents':stats['documents'],'database':str(db_path),
+            'embedding_model':ident['model'],'embedding_identity':ident}
 
 
 def inspect_db(path):
@@ -341,8 +467,10 @@ def inspect_db(path):
         rev=db.execute('SELECT revision FROM collections WHERE name=?',(COLLECTION,)).fetchone()
         graph=db.execute('SELECT revision FROM hnsw_indexes WHERE collection=?',(COLLECTION,)).fetchone()
         marker=db.execute('SELECT value FROM schema_state WHERE key=?',('pubmed_embedding_model',)).fetchone()
+        ident=db.execute('SELECT value FROM schema_state WHERE key=?',('pubmed_embedding_identity',)).fetchone()
     return {'documents':row[0] if row else 0,'hnsw_fresh':bool(rev and graph and rev[0]==graph[0]),
-            'embedding_model':marker[0] if marker else None,'db':str(path)}
+            'embedding_model':marker[0] if marker else None,
+            'embedding_identity':json.loads(ident[0]) if ident else None,'db':str(path)}
 
 
 def main(argv=None):

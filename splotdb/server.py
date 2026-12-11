@@ -122,20 +122,24 @@ def make_handler(path: str | Path, token: str | None = None) -> type[BaseHTTPReq
                     elif method == "GET" and route == "/indexes/hnsw":
                         result = db.hnsw_status(query["collection"])
                     elif method == "POST" and route == "/collections":
-                        result = db.create_collection(body["name"], body["dimensions"])
+                        result = db.create_collection(body["name"], body["dimensions"], body.get("embedding_space"))
                     elif method == "POST" and route == "/documents":
-                        result = db.upsert(body["collection"], body["id"], body["text"], body["embedding"], body.get("metadata"))
+                        result = db.upsert(body["collection"], body["id"], body["text"], body["embedding"], body.get("metadata"),
+                                           embedding_space=body.get("embedding_space"))
                     elif method == "POST" and route == "/search":
-                        result = db.search(body["collection"], body["embedding"], body.get("limit", 5), body.get("where"), body.get("min_score", -1.0))
+                        result = db.search(body["collection"], body["embedding"], body.get("limit", 5), body.get("where"), body.get("min_score", -1.0),
+                                           embedding_space=body.get("embedding_space"))
                     elif method == "POST" and route == "/search/approx":
-                        result = db.search_approx(body["collection"], body["embedding"], body.get("limit", 5), body.get("ef_search", 64), body.get("where"))
+                        result = db.search_approx(body["collection"], body["embedding"], body.get("limit", 5), body.get("ef_search", 64), body.get("where"),
+                                                  embedding_space=body.get("embedding_space"))
                     elif method == "POST" and route == "/search/keyword":
                         result = db.search_keyword(body["collection"], body["query_text"], body.get("limit", 5), body.get("where"))
                     elif method == "POST" and route == "/search/hybrid":
                         result = db.search_hybrid(body["collection"], body["embedding"], body["query_text"],
                                                   body.get("limit", 5), body.get("where"), body.get("vector_weight", 0.7),
                                                   body.get("graph_weight", 0.0), body.get("expand_graph", True),
-                                                  body.get("ef_search", 64), body.get("min_keyword_results", 0))
+                                                  body.get("ef_search", 64), body.get("min_keyword_results", 0),
+                                                  embedding_space=body.get("embedding_space"))
                     elif method == "POST" and route == "/indexes/hnsw":
                         result = db.build_hnsw(body["collection"], body.get("m", 16), body.get("ef_construction", 100), body.get("seed", 42))
                     elif method == "POST" and route == "/links":

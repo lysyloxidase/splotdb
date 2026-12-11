@@ -44,7 +44,8 @@ class RetrievalTests(unittest.TestCase):
         self.assertEqual(results[0]["id"], "ivf")
         linked = next(result for result in results if result["id"] == "economic")
         self.assertIn("graph", linked["signals"])
-        self.assertEqual(linked["linked_from"][0], {"id": "ivf", "relation": "cites"})
+        self.assertEqual({k: linked["linked_from"][0][k] for k in ("id", "relation")}, {"id": "ivf", "relation": "cites"})
+        self.assertFalse(linked["linked_from"][0]["verified"]); self.assertNotIn("graph_bonus", linked["signals"])
         filtered = self.db.search_keyword("research", "ekonomiczny", where={"topic": "IVF"})
         self.assertEqual(filtered, [])
 

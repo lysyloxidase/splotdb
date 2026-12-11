@@ -113,6 +113,28 @@ opisuje także ponowne indeksowanie i przegląd adnotacji po zmianie tekstu.
 Starsze instrukcje rozpakowywania ZIP opisują historyczne aktualizacje.
 W kompletnej kopii projektu nie trzeba ponownie rozpakowywać tych paczek.
 
+## Integralność danych i dowodów (poprawki audytu P0, grudzień 2026)
+
+Zmiany zachowania, które trzeba znać przy pracy z istniejącymi bazami i plikami. Stare bazy migrują się automatycznie przy pierwszym otwarciu; nowe kolumny dostają wartość NULL.
+
+- **Przestrzeń embeddingów.** `create_collection(name, dims, embedding_space=...)` zapisuje, z jakiego modelu pochodzą wektory. Jeśli `upsert` i wyszukiwania podają `embedding_space=`, wektory z innej przestrzeni o tym samym wymiarze są odrzucane (HTTP 400). Kontrola jest opcjonalna: wywołanie bez parametru nadal przechodzi.
+- **Filtry metadanych** porównują typy jak w JSON: `True` nie jest już równe `1`, a `False` nie jest równe `0`.
+- **Relacje dowodowe.**
+  - Krawędź pamięta hashe treści obu dokumentów. Po zmianie treści któregoś z nich jest oznaczona `stale: true` i nie wpływa na ranking.
+  - Bonus `graph_weight` daje wyłącznie relacja pozytywna (`supports`, `corroborates`, `replicates`, `confirms`) z `properties["verification"]` równym `curated` albo `verified`.
+  - Krawędzie bez weryfikacji, w tym wszystkie utworzone przed tą wersją, są tylko wyjaśnieniem. Aby przywrócić bonus, trzeba je ponownie dodać przez `connect()` po sprawdzeniu.
+  - `linked_from` i `evidence_links` podają `direction`, `verified` i `stale`. Sygnał `graph_bonus` oznacza, że bonus faktycznie zadziałał.
+- **HNSW.** Przy każdej przebudowie rośnie generacja indeksu, więc inne połączenia przestają używać starego cache. Brak indeksu i nieaktualny indeks mają osobne wyjątki: `HNSWIndexMissing` i `HNSWIndexStale`.
+- **FTS5** przelicza indeks tylko wtedy, gdy zmienia się tekst, identyfikator albo kolekcja; zmiana samych metadanych go nie dotyka.
+- **Ingest PubMed.**
+  - Baza zapisuje faktyczną tożsamość modelu wraz z odciskiem przestrzeni (embedding stałego zdania testowego). Model o tej samej nazwie, ale o zmienionych wagach, zostanie odrzucony.
+  - Zduplikowany PMID w odpowiedzi NCBI jest zgłaszany, a jeśli jego kopie się różnią, przerywa odświeżanie.
+  - Zmiana statusu retrakcji lub typów publikacji wymaga ponownego przeglądu adnotacji i zostaje zapisana w `source_refresh.evidence_invalidated`.
+- **Live Evidence (SciFact)** przy starcie sprawdza, czy zbiór ID i tekstów w korpusie zgadza się z bazą, oraz weryfikuje hashe z manifestu. Ścieżka podana w `--manifest` musi istnieć.
+- **Nowe wersje narzędzi.** Poprzednie wersje zostają bez zmian, bo ich wyniki są przypięte hashami.
+  - `splotdb_pico_review_v02.py` wymaga jednoznacznego cytatu. Przy wielu wystąpieniach trzeba podać `start`.
+  - `splotdb_outcome_linking_v02.py` liczy `estimate_validity` względem faktycznie dołączonego przedziału i obsługuje rodzaje z Quantitative Evidence v0.3.
+
 ## Powtarzalne benchmarki
 
 Import `biomedical_compare` i `diagnose_splot` nie uruchamia modeli, pobierania
