@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "splotdb-local"
+version = "0.3.0"
+description = "Local biomedical vector and evidence-relationship database prototype"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{name = "SplotDB prototype"}]
+
+[project.optional-dependencies]
+fast = ["numpy"]
+ml = ["numpy", "torch", "transformers", "sentence-transformers"]
+compare = ["chromadb", "qdrant-client"]
+
+[project.scripts]
+splotdb-server = "splotdb.server:main"
+
+[tool.setuptools.packages.find]
+include = ["splotdb", "splotdb.*"]

@@ -1,0 +1,34 @@
+__pycache__/
+*.py[cod]
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+.venv/
+dist/
+*.egg-info/
+.DS_Store
+build/
+.pytest_cache/
+.ruff_cache/
+
+# Data and run artefacts are not published: third-party datasets (SciFact, NFCorpus, HealthVer) have their own
+# licences, PubMed abstracts belong to their publishers, and runs/ holds model weights and local paths.
+data/
+runs/
+*.zip
+*.tar.gz
+/scifact_*_audit.csv
+*.backup
+# Review pages built from data embed abstracts/claims; their templates and builders are published instead.
+tools/healthver_manual_review_60.html
+tools/quantitative_gold_review_v01.html
+tools/quantitative_gold_review_v02.html
+tools/quantitative_gold_review_v02_heldout.html
+# Report tables that quote SciFact claims or abstract sentences.
+reports/scifact_medcpt_25_missed.csv
+reports/scifact_medcpt_3_lost.csv
+reports/scifact_top5_reliability/manual_review_queue.csv
+reports/scifact_top5_reliability/per_doc_policy_comparison.csv

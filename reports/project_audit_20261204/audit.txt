@@ -1,0 +1,175 @@
+AUDYT TECHNICZNY SPLOTDB — 2026-12-04
+
+OCENA
+
+Projekt jest użytecznym prototypem badawczym, ale nie ma podstaw do traktowania
+go jako zwalidowanego systemu oceny prawdziwości twierdzeń biomedycznych.
+Mocne strony to rozdzielenie etykiet źródłowych od predykcji, jawne abstencje,
+kontrola pochodzenia fragmentów oraz wykonywanie analiz na kopiach bazy.
+Największe problemy znaleziono w aktualizacji metadanych, regułach interpretacji
+abstraktów, granicach walidacji wejścia i obsłudze ręcznych ocen.
+
+Wprowadzono poprawki w 29 plikach kodu, testów, konfiguracji i dokumentacji.
+Dokładna lista i sumy kontrolne: changes.json. Pełny diff: changes.patch.
+
+ZAKRES
+
+Przegląd objął rdzeń SQLite/HNSW/BM25, REST API, narzędzia PubMed i Clinical
+Evidence, ekstrakcję i łączenie statystyk, PICO, odzyskiwanie estymat,
+trening/ewaluację SciFact i HealthVer, audyt zaślepiony, testy i pakowanie.
+Najdokładniejszy przegląd dotyczył ścieżek, w których wykryto problemy.
+Nie jest to formalny dowód poprawności każdego modułu ani audyt kliniczny.
+Nie pobierano modeli, nie uruchamiano nowego treningu i nie przeliczano
+historycznych predykcji. Nie zmieniano istniejących korpusów ani checkpointów.
+
+NAPRAWIONE PROBLEMY
+
+1. WYSOKI — możliwość utraty ręcznych rozstrzygnięć.
+   summarize_healthver_blind_audit_v02.py nadpisywał adjudication_template.csv
+   przed odczytem pliku przekazanego przez --adjudication. Użycie tego samego
+   pliku powodowało usunięcie uzupełnionych etykiet. Szablon jest teraz tworzony
+   wyłącznie, gdy nie istnieje; dodano test pełnej ścieżki --reveal.
+   Duplikaty w mapowaniu PRIVATE są odrzucane. Kappa dla jednej identycznej
+   kategorii ma teraz wartość null (nieokreślona), zamiast pozornej wartości 1.
+
+2. WYSOKI — nieaktualne metadane PubMed.
+   index_papers porównywał jedynie SHA tytułu i abstraktu. Zmiana flagi
+   wycofania publikacji lub jej typu była pomijana. Aktualizacja porównuje
+   również metadane. Nowa metoda SplotDB.update_metadata zachowuje dokładnie
+   wektor, tekst i aktualność HNSW; nie wymaga obliczania embeddingu.
+   Podsumowanie rozróżnia embeddingi, aktualizacje metadanych, rekordy bez
+   zmian i rekordy pominięte z powodu braku tytułu/abstraktu.
+   Uwaga: dotyczy zmian już obecnych w JSONL. Fetch nadal nie zastępuje
+   automatycznie wcześniej pobranych rekordów tego samego PMID.
+
+3. WYSOKI — błędy reguł Clinical Evidence.
+   Heurystyka typu badania mogła nadpisać RETRACTION_OR_WITHDRAWAL; teraz
+   status wycofania ma pierwszeństwo. Jawne negatywne zwroty, m.in. „No benefit
+   of edaravone” i „not associated with improved survival”, nie są traktowane
+   jako pozytywne dopasowanie. Osobny pozytywny wynik w tym samym zdaniu nadal
+   może dać status mieszanych wyników. Natywne sekcje bez etykiety są
+   analizowane jako UNSTRUCTURED, zamiast znikać z analizy wyniku.
+   To poprawki konkretnych heurystyk, nie rozwiązanie ogólnego problemu negacji.
+
+4. WYSOKI — granice lokalnego REST API.
+   API akceptowało treść JSON bez sprawdzenia Content-Type i Origin.
+   Dodano application/json, kontrolę Origin i lokalnego Host przy braku tokenu,
+   odrzucanie niepoprawnego Host, niestandardowych stałych JSON oraz
+   Transfer-Encoding, limit czasu odczytu i kontrolę kompletności treści.
+   Token z bajtami spoza ASCII daje 401 zamiast przerwania obsługi żądania.
+   HTTP przekazuje teraz min_keyword_results do wyszukiwania hybrydowego.
+
+5. ŚREDNI — błędne kolejności i filtry wyszukiwania.
+   Zaokrąglanie cosine przed sortowaniem mogło zamieniać kolejność bliskich
+   wyników. Sortowanie używa teraz pełnej obliczonej precyzji; zaokrąglenie
+   następuje dopiero przed zwrotem. Wyszukiwanie dokładne przechowuje tylko
+   top-k wyników, zamiast materializować całą listę dopasowań.
+   Filtr jawnego null nie dopasowuje już brakującego pola. BM25 ma dodatkowe
+   rozstrzyganie remisów według ID. Ujednolicono walidację kilku parametrów.
+
+6. ŚREDNI — ciche zniekształcenie ewaluacji.
+   eval_e2e używało zip bez kontroli liczby predykcji. Brakujące predykcje
+   mogły znikać z części obliczeń. Funkcja odrzuca teraz różne długości i
+   nieznane etykiety. choose_new sprawdza zakres i sumę prawdopodobieństw
+   warunkowych, zamiast produkować decyzję z NaN lub nieprawidłowego rozkładu.
+
+7. ŚREDNI — walidacja HNSW i zgodność backendów.
+   Bez NumPy różne wymiary wektorów mogły być cicho obcinane przez zip.
+   Dodano sprawdzanie wymiarów, skończonych wartości, wektora zerowego i seed.
+   Ładowanie sprawdza strukturę warstw, punkt wejścia i odwołania krawędzi.
+   Format serializacji pozostał zgodny z dotychczasowymi indeksami.
+
+8. ŚREDNI — niezawodność importu i snapshotów.
+   Za krótki wynik embeddera nie powoduje już cichego pominięcia rekordów.
+   PMID zapisany jako liczba i jako tekst jest tym samym identyfikatorem.
+   Połączenia SQLite w odczycie i snapshotach są jawnie zamykane.
+   URI SQLite używa escapowania ścieżki, więc nazwy z ?, #, % i spacjami
+   nie zmieniają znaczenia trybu odczytu.
+
+9. UTRZYMANIE — uruchamianie, pakowanie i testy.
+   Główne README opisuje cały projekt i nie wymaga historycznych paczek ZIP.
+   Pyproject zawiera opcjonalne grupy fast/ml/compare i splotdb-server.
+   Ograniczono wykrywanie pakietów do splotdb, bez przypadkowego dołączania
+   katalogu splotdb_blind_evidence_audit_v02 jako pakietu biblioteki.
+   tools/run_tests.py obejmuje oba katalogi testów. Dodano konfigurację CI
+   dla Python 3.10/3.14. Błędne --claim jest odrzucane przed ładowaniem modeli.
+
+WERYFIKACJA
+
+- Stan początkowy: 256 testów głównego zestawu przechodziło; osobny katalog
+  zawierał dodatkowe 10 testów. Dodano łącznie 26 testów.
+- Pierwsza grupa nowych regresji przed poprawkami odtworzyła 21 nieudanych
+  asercji i 2 błędy wykonania (podprzypadki są liczone osobno).
+- Python 3.14.7, środowisko projektu: 292 testy, wszystkie przeszły.
+  Polecenie: .venv/bin/python tools/run_tests.py
+  Log: tests-full.log.
+- Ten sam interpreter z -S, bez site-packages: 292 testy, 291 przeszło,
+  1 pominięty z powodu braku Torch. Log: tests-stdlib.log.
+  Polecenie: .venv/bin/python -S tools/run_tests.py
+- Kompilacja wszystkich plików Python w kodzie i testach: powodzenie.
+- Zbudowano wheel w katalogu tymczasowym i sprawdzono jego zawartość,
+  metadane dodatków i punkt wejścia CLI. Szczegóły: wheel.json.
+- Przeprowadzono dry-run trzech treningów SciFact: detektora, modelu
+  evidence i stance v0.3. Partycje i dane wczytały się prawidłowo.
+- Prepare-only PubMed Clinical v0.2 oraz SciFact live: powodzenie.
+- Odczyt istniejących indeksów na kopiach baz: PubMed 327 dokumentów,
+  SciFact 5183 dokumenty; świeże indeksy, zapytanie testowe top_score=1.0.
+  SHA-256 głównych plików źródłowych baz pozostały niezmienione.
+  Szczegóły: existing-indexes.json.
+- Pełny proces offline na 327 publikacjach: Clinical -> Quantitative ->
+  Outcome Linking -> PICO -> Effect Recovery. Wynik: 353 wzmianki liczbowe,
+  9 kandydatów PICO i 5 kandydatów odzyskanych. SHA-256 korpusu bez zmian:
+  75e6eb35e061d379dcf180073604a3155654d3fe87df77d7b063b578bde39496.
+  Podsumowania etapów i lokalizacja wyników tymczasowych: pipeline.json.
+- Benchmark syntetyczny: 1000 wektorów, 32 wymiary, 50 zapytań, seed 42;
+  recall@5 względem exact = 1.000, mediana exact 20.164 ms, HNSW 2.824 ms,
+  budowa 5.656 s. Pomiar lokalny, podczas innych kontroli; nie jest porównaniem
+  wydajności przed/po ani pomiarem jakości wyszukiwania biomedycznego.
+- CI na GitHub i Python 3.10 nie zostały uruchomione w tej sesji.
+  Nie przeprowadzono nowego pełnego wnioskowania modeli ani oceny klinicznej.
+
+CO NADAL WYMAGA PRACY
+
+A. Walidacja badawcza: potrzebny jest odłożony, niezależnie oceniony zbiór
+   i jawny protokół oceny negacji, typów badań, endpointów oraz linkowania
+   statystyk. Obecne przykłady regresyjne nie mierzą precision/recall.
+   Wielokrotnie oglądane SciFact i HealthVer nie zastępują świeżego testu.
+
+B. Architektura: skrypty są rozproszone w kolejnych wersjach, używają zmian
+   sys.path i dostępu do prywatnego db._conn. Starsze biomedical_compare.py
+   i diagnose_splot.py uruchamiają kosztowną pracę na poziomie modułu.
+   Kolejny etap powinien przenieść wspólne IO, konfigurację i pipeline do
+   importowalnego pakietu, zachowując istniejące CLI jako cienkie nakładki.
+   Nie wykonano szerokiego refaktoringu bez testów rzeczywistych modeli.
+
+C. Powtarzalność: zależności opcjonalne są deklarowane, lecz nie zablokowane
+   lockfile. Modele z repozytoriów zewnętrznych nie mają wszędzie przypiętej
+   rewizji. Do porównań eksperymentów trzeba utrwalać wersje środowiska,
+   rewizje modeli, konfigurację, zbiory i sumy kontrolne.
+
+D. Skala: HNSW i wektory mieszczą się w pamięci, filtrowanie ANN jest dokładnym
+   skanem. BM25 korzysta ze wspólnych statystyk tabeli FTS dla kolekcji.
+   API serializuje dostęp przez jedno połączenie. Nie sprawdzono spójności
+   złożonych odczytów przy równoczesnych zapisach z innych procesów ani
+   zachowania przy dużych kolekcjach. Serwer HTTP pozostaje deweloperski.
+
+E. Aktualność źródeł: fetch dodaje nowe PMID, ale nie ma procesu odświeżania
+   istniejących rekordów. Flagi z lokalnego snapshotu nie potwierdzają aktualnego
+   statusu publikacji. Naprawa indeksowania nie rozwiązuje tego etapu pobierania.
+
+F. Historia zmian: katalog nie jest repozytorium Git. Nie inicjowano go
+   automatycznie. Diff i manifest pozwalają przejrzeć wprowadzone zmiany.
+   Początkowa kopia splotdb/tools/benchmarks/tests i konfiguracji znajduje się
+   w /tmp/splotdb-before-audit-20261204.tar.gz; /tmp może być czyszczony.
+   Dwa zmienione pliki osobnego audytu są objęte diffem, nie początkowym tar.
+
+WDROŻENIE LOKALNE
+
+Wykryto działający serwer Clinical v0.2. Nie został zatrzymany ani zastąpiony.
+Aby używał poprawionego kodu, należy ponownie uruchomić go z terminala:
+  source .venv/bin/activate
+  python tools/splotdb_live_clinical_v02.py --serve --device mps
+Najpierw zakończ poprzedni proces Ctrl+C w jego terminalu. Sam --prepare-only
+nie restartuje procesu ani nie aktualizuje rekordów w istniejącej bazie.
+Aktualizacja metadanych indeksu wymaga ponownego index na aktualnym JSONL;
+nie wykonano jej na historycznej bazie podczas audytu.

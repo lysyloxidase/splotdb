@@ -1,0 +1,19 @@
+{
+  "wheel": "/var/folders/tx/7lmx_9nj32sgl2ptsvzlkjjw0000gn/T/splotdb-followup-wheel-9xofaykr/dist/splotdb_local-0.3.0-py3-none-any.whl",
+  "files": [
+    "splotdb/__init__.py",
+    "splotdb/biomedical.py",
+    "splotdb/core.py",
+    "splotdb/embeddings.py",
+    "splotdb/hnsw.py",
+    "splotdb/provenance.py",
+    "splotdb/server.py",
+    "splotdb/storage.py",
+    "splotdb_local-0.3.0.dist-info/METADATA",
+    "splotdb_local-0.3.0.dist-info/WHEEL",
+    "splotdb_local-0.3.0.dist-info/entry_points.txt",
+    "splotdb_local-0.3.0.dist-info/top_level.txt",
+    "splotdb_local-0.3.0.dist-info/RECORD"
+  ],
+  "build": "passed"
+}

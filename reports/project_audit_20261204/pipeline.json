@@ -1,0 +1,186 @@
+{
+  "output": "/var/folders/tx/7lmx_9nj32sgl2ptsvzlkjjw0000gn/T/splotdb-full-audit-fkcf8ko3",
+  "source_sha256": "75e6eb35e061d379dcf180073604a3155654d3fe87df77d7b063b578bde39496",
+  "source_unchanged": true,
+  "reports": {
+    "clinical": {
+      "generated_at_utc": "2026-12-04T21:53:15.019114+00:00",
+      "source_file": "data/pubmed_pilot/papers.jsonl",
+      "papers": 327,
+      "designs": {
+        "REVIEW": 68,
+        "UNKNOWN": 91,
+        "PRECLINICAL_ANIMAL": 43,
+        "PRECLINICAL_CELLULAR": 17,
+        "SYSTEMATIC_REVIEW_OR_META_ANALYSIS": 2,
+        "RANDOMIZED_CONTROLLED_TRIAL": 80,
+        "CLINICAL_TRIAL": 13,
+        "CASE_REPORT": 4,
+        "OBSERVATIONAL_STUDY": 5,
+        "POST_HOC_OR_SECONDARY_ANALYSIS": 4
+      },
+      "design_basis": {
+        "PUBMED_METADATA": 155,
+        "INSUFFICIENT_METADATA": 91,
+        "TITLE_ABSTRACT_HEURISTIC": 66,
+        "METHODS_EXPLICIT_DESIGN": 10,
+        "ABSTRACT_EXPLICIT_DESIGN": 3,
+        "TITLE_EXPLICIT_DESIGN": 2
+      },
+      "abstract_outcome_status": {
+        "NOT_EXTRACTED": 301,
+        "BENEFIT_REPORTED": 7,
+        "NO_DEMONSTRATED_BENEFIT": 18,
+        "MIXED_OR_ENDPOINT_DEPENDENT": 1
+      },
+      "pubmed_rct_tag_conflicts": 6,
+      "papers_mentioning_study19": 6,
+      "limitations": [
+        "No external verification of study quality or numerical effect statistics.",
+        "Not all trial mentions imply participant overlap; parent study IDs are candidate links.",
+        "Outcome extraction is qualitative and rule-based; cannot adjudicate evidence.",
+        "PubMed publication type and full study design may disagree.",
+        "NOT_EXTRACTED is not proof of no evidence or no effect.",
+        "No gold labels added and no source database changes."
+      ]
+    },
+    "quantitative": {
+      "version": "v0.2",
+      "live_check_status": "NOT_REQUESTED",
+      "live_check_error": null,
+      "papers": 327,
+      "papers_with_numeric_mentions": 90,
+      "mentions_by_kind": {
+        "SAMPLE_SIZE_MENTION": 170,
+        "P_VALUE": 126,
+        "NON_PARTICIPANT_COUNT": 1,
+        "CONFIDENCE_INTERVAL": 47,
+        "EFFECT_ESTIMATE": 9
+      },
+      "results_section_mentions": 248,
+      "source_sha256": "75e6eb35e061d379dcf180073604a3155654d3fe87df77d7b063b578bde39496",
+      "edaravone_regression": [
+        {
+          "pmid": "28522181",
+          "status": "PASS",
+          "design": "RANDOMIZED_CONTROLLED_TRIAL",
+          "outcome": "BENEFIT_REPORTED",
+          "expected_design": "RANDOMIZED_CONTROLLED_TRIAL",
+          "expected_outcome": "BENEFIT_REPORTED",
+          "trial_mentions": [
+            "MCI186-19"
+          ],
+          "live_status": "NOT_REQUESTED"
+        },
+        {
+          "pmid": "35006266",
+          "status": "PASS",
+          "design": "OBSERVATIONAL_STUDY",
+          "outcome": "NO_DEMONSTRATED_BENEFIT",
+          "expected_design": "OBSERVATIONAL_STUDY",
+          "expected_outcome": "NO_DEMONSTRATED_BENEFIT",
+          "trial_mentions": [
+            "MCI186-19"
+          ],
+          "live_status": "NOT_REQUESTED"
+        },
+        {
+          "pmid": "41653003",
+          "status": "PASS",
+          "design": "POST_HOC_OR_SECONDARY_ANALYSIS",
+          "outcome": "BENEFIT_REPORTED",
+          "expected_design": "POST_HOC_OR_SECONDARY_ANALYSIS",
+          "expected_outcome": "BENEFIT_REPORTED",
+          "trial_mentions": [
+            "MCI186-19"
+          ],
+          "live_status": "NOT_REQUESTED"
+        }
+      ],
+      "limitations": [
+        "Regex-based extraction of numeric mentions only; no verified PICO or effect linking.",
+        "Sample counts may refer to subgroups, screened patients, other studies or non-participant entities. Unspecified n counts are flagged.",
+        "Background and review mentions are not independent trial outcomes.",
+        "Unmatched numbers do not establish absence of data. No claim truth or significance inference.",
+        "Edaravone checks use previously inspected examples; not independent validation."
+      ]
+    },
+    "linking": {
+      "version": "v0.1",
+      "source_verification": "SOURCE_OFFSETS_AND_HASH_VERIFIED",
+      "mentions_sha256": "589915f8344cf6684cb6c55555f29295b40ce131fa201feda69d918e9d18143f",
+      "corpus_sha256_reported": "75e6eb35e061d379dcf180073604a3155654d3fe87df77d7b063b578bde39496",
+      "numeric_mentions": 353,
+      "estimate_candidates": 9,
+      "candidate_status": {
+        "CANDIDATE_PARTIAL": 3,
+        "CANDIDATE_CI_AND_P": 6
+      },
+      "unlinked_statistics": {
+        "P_VALUE": 117,
+        "CONFIDENCE_INTERVAL": 41
+      },
+      "pico_verified": 0,
+      "limitations": [
+        "Adjacent statistic linking is heuristic, not verified association.",
+        "No automatic group means, endpoints, PICO, significance, or clinical effect inference.",
+        "Unlinked statistics are preserved; sample counts are not linked to outcomes.",
+        "No model, database, network or meta-analysis."
+      ]
+    },
+    "pico": {
+      "version": "v0.1",
+      "source_verification": "CORPUS_HASH_MENTIONS_HASH_AND_OFFSETS_VERIFIED",
+      "candidates": 9,
+      "source_papers": 6,
+      "ai_seeded_candidates": 9,
+      "fields_with_source_quotes": {
+        "population": 2,
+        "intervention_or_exposure": 9,
+        "comparator": 3,
+        "outcome": 8,
+        "timepoint": 3,
+        "analysis_role": 9
+      },
+      "analysis_roles": {
+        "PROGNOSTIC_ASSOCIATION": 1,
+        "PRIMARY_BETWEEN_GROUP_TREATMENT_EFFECT": 2,
+        "PRESPECIFIED_SUBGROUP_EFFECT": 1,
+        "GENETIC_TARGET_ASSOCIATION_NOT_DRUG_TRIAL": 3,
+        "PRIMARY_UNADJUSTED_TREATMENT_EFFECT": 1,
+        "TREATMENT_INTERACTION_NOT_MAIN_EFFECT": 1
+      },
+      "unlinked_statistics_preserved": 158,
+      "pico_independently_verified": 0,
+      "limitations": [
+        "Seed interpretations are AI annotations on previously inspected examples; not a trained/generalizable extractor or gold labels.",
+        "Quote verification establishes textual provenance only, not semantic or clinical correctness.",
+        "Missing fields stay null. No meta-analysis, clinical truth inference, or model/DB changes."
+      ]
+    },
+    "recovery": {
+      "version": "v0.1",
+      "source_sha256": "75e6eb35e061d379dcf180073604a3155654d3fe87df77d7b063b578bde39496",
+      "papers": 327,
+      "prior_candidates": 9,
+      "original_unlinked_preserved": 158,
+      "recovered_candidates": 5,
+      "recovered_by_rule": {
+        "UNLABELED_ESTIMATE_AND_INTERVAL": 4,
+        "EXPLICIT_ABBREVIATION_WITH_INTERVAL_AND_P": 1
+      },
+      "review_source_papers": 49,
+      "recovered_by_pmid": {
+        "40354799": 4,
+        "42836993": 1
+      },
+      "independently_verified": 0,
+      "limitations": [
+        "Results/FINDINGS only, narrowly formatted numeric tuples with previously unlinked p values.",
+        "Unlabeled interval and measure stay unspecified. No automatic outcome, treatment effect, or clinical significance inference.",
+        "Source offsets verified against unchanged corpus; recovery is heuristic and not recall or precision validation.",
+        "Known MIROCALS/TRICALS cases are development examples, not held-out evaluation."
+      ]
+    }
+  }
+}

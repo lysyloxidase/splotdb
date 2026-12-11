@@ -1,0 +1,32 @@
+{
+  "python": "3.14.7",
+  "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
+  "sqlite": "3.53.4",
+  "packages": {
+    "splotdb-local": "0.3.0",
+    "numpy": "2.5.4",
+    "torch": "2.15.0",
+    "transformers": "5.22.2",
+    "sentence-transformers": "6.2.0",
+    "chromadb": "1.5.9",
+    "qdrant-client": "1.20.0"
+  },
+  "inputs_sha256": {
+    "/var/folders/tx/7lmx_9nj32sgl2ptsvzlkjjw0000gn/T/splotdb-compare-smoke-67v5xsqb/nfcorpus/corpus.jsonl": "5014020648f82e0d7428c19220e19733be0c2c5ba6d6fdd459bfba544d53c1ea",
+    "/var/folders/tx/7lmx_9nj32sgl2ptsvzlkjjw0000gn/T/splotdb-compare-smoke-67v5xsqb/nfcorpus/queries.jsonl": "de80d95b72f618ed64833b5b8e8f21d1dd407001c81d4c04e8d6b500d0f6c9f8",
+    "/var/folders/tx/7lmx_9nj32sgl2ptsvzlkjjw0000gn/T/splotdb-compare-smoke-67v5xsqb/nfcorpus/qrels/test.tsv": "28ec13fc719e65777c34b4f153f839c784cec7082dac8ba884c9f9b24235962c"
+  },
+  "settings": {
+    "top_k": 10,
+    "hnsw_m": 16,
+    "ef_construction": 100,
+    "ef_search": 128
+  },
+  "models": {
+    "embedding": {
+      "name": "synthetic-smoke-test",
+      "requested_revision": null,
+      "resolved_revision": "synthetic-smoke-test"
+    }
+  }
+}

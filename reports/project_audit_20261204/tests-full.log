@@ -1,0 +1,356 @@
+test_provenance_fields_are_filterable (test_biomedical.BiomedicalTests.test_provenance_fields_are_filterable) ... ok
+test_provenance_rejects_unreliable_identifiers (test_biomedical.BiomedicalTests.test_provenance_rejects_unreliable_identifiers) ... ok
+test_bad_metadata_and_unknown_documents (test_core.DatabaseTests.test_bad_metadata_and_unknown_documents) ... ok
+test_dimension_mismatch_and_bad_vectors (test_core.DatabaseTests.test_dimension_mismatch_and_bad_vectors) ... ok
+test_exact_ranking_uses_full_precision_before_rounding (test_core.DatabaseTests.test_exact_ranking_uses_full_precision_before_rounding) ... ok
+test_hashing_is_deterministic (test_core.DatabaseTests.test_hashing_is_deterministic) ... ok
+test_links_are_saved_and_cascade_on_delete (test_core.DatabaseTests.test_links_are_saved_and_cascade_on_delete) ... ok
+test_metadata_update_preserves_vector_and_fresh_hnsw (test_core.DatabaseTests.test_metadata_update_preserves_vector_and_fresh_hnsw) ... ok
+test_migration_of_old_documents_to_fts (test_core.DatabaseTests.test_migration_of_old_documents_to_fts) ... ok
+test_null_filter_requires_present_metadata_key (test_core.DatabaseTests.test_null_filter_requires_present_metadata_key) ... ok
+test_persistence_and_upsert (test_core.DatabaseTests.test_persistence_and_upsert) ... ok
+test_vector_search_order_and_metadata_filter (test_core.DatabaseTests.test_vector_search_order_and_metadata_filter) ... ok
+test_abstention_separate_from_insufficient (test_evidence_evaluation_v03.EvidenceEvaluationTests.test_abstention_separate_from_insufficient) ... ok
+test_ai_cannot_replace_gold (test_evidence_evaluation_v03.EvidenceEvaluationTests.test_ai_cannot_replace_gold) ... ok
+test_end_to_end_writes_reproducible_audit (test_evidence_evaluation_v03.EvidenceEvaluationTests.test_end_to_end_writes_reproducible_audit) ... ok
+test_label_provenance_separated (test_evidence_evaluation_v03.EvidenceEvaluationTests.test_label_provenance_separated) ... ok
+test_official_protocol_still_retained (test_evidence_evaluation_v03.EvidenceEvaluationTests.test_official_protocol_still_retained) ... ok
+test_paired_comparison (test_evidence_evaluation_v03.EvidenceEvaluationTests.test_paired_comparison) ... ok
+test_positive_metrics_only_include_explicit_pairs (test_evidence_evaluation_v03.EvidenceEvaluationTests.test_positive_metrics_only_include_explicit_pairs) ... ok
+test_prepare_only_is_read_only (test_evidence_evaluation_v03.EvidenceEvaluationTests.test_prepare_only_is_read_only) ... ok
+test_reject_duplicate_and_missing_pairs (test_evidence_evaluation_v03.EvidenceEvaluationTests.test_reject_duplicate_and_missing_pairs) ... ok
+test_reject_gold_drift (test_evidence_evaluation_v03.EvidenceEvaluationTests.test_reject_gold_drift) ... ok
+test_reject_negative_cited_inferred_as_explicit (test_evidence_evaluation_v03.EvidenceEvaluationTests.test_reject_negative_cited_inferred_as_explicit) ... ok
+test_reject_unverified_provenance (test_evidence_evaluation_v03.EvidenceEvaluationTests.test_reject_unverified_provenance) ... ok
+test_review_queue_unannotated_not_claimed_error (test_evidence_evaluation_v03.EvidenceEvaluationTests.test_review_queue_unannotated_not_claimed_error) ... ok
+test_unannotated_predictions_are_not_false_positive_counts (test_evidence_evaluation_v03.EvidenceEvaluationTests.test_unannotated_predictions_are_not_false_positive_counts) ... ok
+test_counts (test_evidence_view_v01.ViewTests.test_counts) ... ok
+test_duplicate_rejected (test_evidence_view_v01.ViewTests.test_duplicate_rejected) ... ok
+test_end_to_end_file (test_evidence_view_v01.ViewTests.test_end_to_end_file) ... ok
+test_explicit_source_kept (test_evidence_view_v01.ViewTests.test_explicit_source_kept) ... ok
+test_invalid_source_provenance_rejected (test_evidence_view_v01.ViewTests.test_invalid_source_provenance_rejected) ... ok
+test_invalid_unannotated_nei_rejected (test_evidence_view_v01.ViewTests.test_invalid_unannotated_nei_rejected) ... ok
+test_score_nan_rejected (test_evidence_view_v01.ViewTests.test_score_nan_rejected) ... ok
+test_unannotated_not_fabricated_nei (test_evidence_view_v01.ViewTests.test_unannotated_not_fabricated_nei) ... ok
+test_unannotated_support_queued_not_fp (test_evidence_view_v01.ViewTests.test_unannotated_support_queued_not_fp) ... ok
+test_untrusted_html_cannot_close_embedded_script (test_evidence_view_v01.ViewTests.test_untrusted_html_cannot_close_embedded_script) ... ok
+test_conflicting_gold_fails (test_healthver_independent.HealthVerIndependentTests.test_conflicting_gold_fails) ... ok
+test_detector_and_stance (test_healthver_independent.HealthVerIndependentTests.test_detector_and_stance) ... ok
+test_document_missing_fails (test_healthver_independent.HealthVerIndependentTests.test_document_missing_fails) ... ok
+test_labels (test_healthver_independent.HealthVerIndependentTests.test_labels) ... ok
+test_mcnemar_exact (test_healthver_independent.HealthVerIndependentTests.test_mcnemar_exact) ... ok
+test_metrics_including_abstention (test_healthver_independent.HealthVerIndependentTests.test_metrics_including_abstention) ... ok
+test_pairs_keep_known_nei_only (test_healthver_independent.HealthVerIndependentTests.test_pairs_keep_known_nei_only) ... ok
+test_selection_preserves_original_order (test_healthver_independent.HealthVerIndependentTests.test_selection_preserves_original_order) ... ok
+test_tarfile_no_extraction (test_healthver_independent.HealthVerIndependentTests.test_tarfile_no_extraction) ... ok
+test_browser_review_file_contains_all_cases (test_healthver_manual_review.HealthVerReviewTests.test_browser_review_file_contains_all_cases) ... ok
+test_complete_review (test_healthver_manual_review.HealthVerReviewTests.test_complete_review) ... ok
+test_disagreement (test_healthver_manual_review.HealthVerReviewTests.test_disagreement) ... ok
+test_duplicate_pair_rejected (test_healthver_manual_review.HealthVerReviewTests.test_duplicate_pair_rejected) ... ok
+test_partial_not_completed (test_healthver_manual_review.HealthVerReviewTests.test_partial_not_completed) ... ok
+test_source_is_sixty_full_abstracts (test_healthver_manual_review.HealthVerReviewTests.test_source_is_sixty_full_abstracts) ... ok
+test_unknown_label_rejected (test_healthver_manual_review.HealthVerReviewTests.test_unknown_label_rejected) ... ok
+test_unknown_pair_rejected (test_healthver_manual_review.HealthVerReviewTests.test_unknown_pair_rejected) ... ok
+test_unresolved_not_denominator (test_healthver_manual_review.HealthVerReviewTests.test_unresolved_not_denominator) ... ok
+test_bootstrap (test_healthver_provenance_audit.TestProvenance.test_bootstrap) ... ok
+test_infer_provenance_explicit_vs_cited (test_healthver_provenance_audit.TestProvenance.test_infer_provenance_explicit_vs_cited) ... ok
+test_labels (test_healthver_provenance_audit.TestProvenance.test_labels) ... ok
+test_manual_review_is_not_gold (test_healthver_provenance_audit.TestProvenance.test_manual_review_is_not_gold) ... ok
+test_metrics_negative_provenance (test_healthver_provenance_audit.TestProvenance.test_metrics_negative_provenance) ... ok
+test_source_validation (test_healthver_provenance_audit.TestProvenance.test_source_validation) ... ok
+test_validate_duplicate (test_healthver_provenance_audit.TestProvenance.test_validate_duplicate) ... ok
+test_bm25_and_hybrid_graph (test_hnsw_hybrid.RetrievalTests.test_bm25_and_hybrid_graph) ... ok
+test_bm25_rare_metadata_filter_scans_beyond_1000 (test_hnsw_hybrid.RetrievalTests.test_bm25_rare_metadata_filter_scans_beyond_1000) ... ok
+test_citation_does_not_create_relevance_feedback (test_hnsw_hybrid.RetrievalTests.test_citation_does_not_create_relevance_feedback) ... ok
+test_full_text_search_tracks_updates_and_deletions (test_hnsw_hybrid.RetrievalTests.test_full_text_search_tracks_updates_and_deletions) ... ok
+test_hnsw_persists_and_invalidates_after_update (test_hnsw_hybrid.RetrievalTests.test_hnsw_persists_and_invalidates_after_update) ... ok
+test_rare_metadata_filter_never_drops_matching_document (test_hnsw_hybrid.RetrievalTests.test_rare_metadata_filter_never_drops_matching_document) ... ok
+test_small_synthetic_ann_recall (test_hnsw_hybrid.RetrievalTests.test_small_synthetic_ann_recall) ... ok
+test_bad_vectors_do_not_modify_index_with_either_backend (test_hnsw_index.IndexValidationTests.test_bad_vectors_do_not_modify_index_with_either_backend) ... ok
+test_corrupt_persisted_graph_is_rejected_at_load (test_hnsw_index.IndexValidationTests.test_corrupt_persisted_graph_is_rejected_at_load) ... ok
+test_round_trip_including_empty_index (test_hnsw_index.IndexValidationTests.test_round_trip_including_empty_index) ... ok
+test_seed_must_be_an_integer (test_hnsw_index.IndexValidationTests.test_seed_must_be_an_integer) ... ok
+test_default_preserves_original_ranked_rrf (test_hybrid_lexical_reserve.HybridLexicalReserveTests.test_default_preserves_original_ranked_rrf) ... ok
+test_invalid_reserves_raise (test_hybrid_lexical_reserve.HybridLexicalReserveTests.test_invalid_reserves_raise) ... ok
+test_missing_keyword_results_do_not_reduce_vector_results (test_hybrid_lexical_reserve.HybridLexicalReserveTests.test_missing_keyword_results_do_not_reduce_vector_results) ... ok
+test_one_keyword_result_is_not_lost (test_hybrid_lexical_reserve.HybridLexicalReserveTests.test_one_keyword_result_is_not_lost) ... ok
+test_two_keyword_results_are_preserved (test_hybrid_lexical_reserve.HybridLexicalReserveTests.test_two_keyword_results_are_preserved) ... ok
+test_invalid_claims_fail_before_checkpoint_loading (test_live_cli.LiveCliTests.test_invalid_claims_fail_before_checkpoint_loading) ... ok
+test_snapshots_with_uri_characters_preserve_source (test_live_cli.LiveCliTests.test_snapshots_with_uri_characters_preserve_source) ... ok
+test_article_title_and_abstract (test_scifact_benchmark.SciFactBenchmarkTests.test_article_title_and_abstract) ... ok
+test_loading_uses_only_test_qrels (test_scifact_benchmark.SciFactBenchmarkTests.test_loading_uses_only_test_qrels) ... ok
+test_method_comparison_keeps_query_pairs_aligned (test_scifact_benchmark.SciFactBenchmarkTests.test_method_comparison_keeps_query_pairs_aligned) ... Verified HealthVer pairs: 4 | {'CITED_NO_EVIDENCE_ANNOTATION': 2, 'EXPLICIT_EVIDENCE': 2}
+Distinct claim IDs: 4
+old_selected | explicit_accuracy=0.5000 | refute_recall=0.0000 | refute_as_support=1 | unannotated_pred_SUPPORT=1 (NOT scored)
+new_selected | explicit_accuracy=0.5000 | refute_recall=1.0000 | refute_as_support=0 | unannotated_pred_SUPPORT=1 (NOT scored)
+new_uncertain | explicit_accuracy=0.5000 | refute_recall=1.0000 | refute_as_support=0 | unannotated_pred_SUPPORT=0 (NOT scored)
+Saved: /var/folders/tx/7lmx_9nj32sgl2ptsvzlkjjw0000gn/T/tmpb64nn39a/audit
+Verified HealthVer pairs: 4 | {'CITED_NO_EVIDENCE_ANNOTATION': 2, 'EXPLICIT_EVIDENCE': 2}
+Distinct claim IDs: 4
+PREPARE ONLY: source-verified inputs, no output files written
+Warmed HNSW
+Warmed BM25
+Warmed HYBRID_70_30
+Warmed HYBRID_50_50
+Evaluated 2/2 scientific claims
+ok
+test_ndcg_and_recall (test_scifact_benchmark.SciFactBenchmarkTests.test_ndcg_and_recall) ... ok
+test_paired_ci_identical (test_scifact_benchmark.SciFactBenchmarkTests.test_paired_ci_identical) ... ok
+test_perfect_ranking (test_scifact_benchmark.SciFactBenchmarkTests.test_perfect_ranking) ... ok
+test_zip_path_traversal_rejected (test_scifact_benchmark.SciFactBenchmarkTests.test_zip_path_traversal_rejected) ... ok
+test_claim_grouping_reproducible (test_scifact_detection.TestDataPreparation.test_claim_grouping_reproducible) ... ok
+test_empty_evidence_with_citation_is_valid_negative (test_scifact_detection.TestDataPreparation.test_empty_evidence_with_citation_is_valid_negative) ... ok
+test_missing_or_malformed_annotations_not_mislabeled_as_negative (test_scifact_detection.TestDataPreparation.test_missing_or_malformed_annotations_not_mislabeled_as_negative) ... ok
+test_negative_and_positive_pairs (test_scifact_detection.TestDataPreparation.test_negative_and_positive_pairs) ... ok
+test_binary_confusion_and_macro (test_scifact_detection.TestMetrics.test_binary_confusion_and_macro) ... ok
+test_binary_logits_grouping_preserves_pretrained_output (test_scifact_detection.TestMetrics.test_binary_logits_grouping_preserves_pretrained_output) ... ok
+test_label_mapping_checked (test_scifact_detection.TestMetrics.test_label_mapping_checked) ... ok
+test_multiclass_false_support_counts (test_scifact_detection.TestMetrics.test_multiclass_false_support_counts) ... ok
+test_probability_grouping (test_scifact_detection.TestMetrics.test_probability_grouping) ... ok
+test_two_stage_gating (test_scifact_detection.TestMetrics.test_two_stage_gating) ... ok
+test_known_labels_and_unjudged (test_scifact_e2e.EndToEndHelpersTest.test_known_labels_and_unjudged) ... ok
+test_metric_unjudged_rejected (test_scifact_e2e.EndToEndHelpersTest.test_metric_unjudged_rejected) ... ok
+test_metrics (test_scifact_e2e.EndToEndHelpersTest.test_metrics) ... ok
+test_positive_docs (test_scifact_e2e.EndToEndHelpersTest.test_positive_docs) ... ok
+test_rationale (test_scifact_e2e.EndToEndHelpersTest.test_rationale) ... ok
+test_rrf (test_scifact_e2e.EndToEndHelpersTest.test_rrf) ... ok
+test_sentence_original_order (test_scifact_e2e.EndToEndHelpersTest.test_sentence_original_order) ... ok
+test_two_stage (test_scifact_e2e.EndToEndHelpersTest.test_two_stage) ... ok
+test_abstract_includes_three_labels (test_scifact_evidence.EvidenceTests.test_abstract_includes_three_labels) ... ok
+test_metrics (test_scifact_evidence.EvidenceTests.test_metrics) ... ok
+test_no_nei_from_uncited_docs (test_scifact_evidence.EvidenceTests.test_no_nei_from_uncited_docs) ... ok
+test_rationale_only_annotated (test_scifact_evidence.EvidenceTests.test_rationale_only_annotated) ... ok
+test_wrong_indices_do_not_get_nei (test_scifact_evidence.EvidenceTests.test_wrong_indices_do_not_get_nei) ... ok
+test_conflict_is_skipped (test_scifact_evidence_finetune.TestData.test_conflict_is_skipped) ... ok
+test_empty_evidence_cited_becomes_scifact_neutral (test_scifact_evidence_finetune.TestData.test_empty_evidence_cited_becomes_scifact_neutral) ... ok
+test_grouped_split_disjoint (test_scifact_evidence_finetune.TestData.test_grouped_split_disjoint) ... ok
+test_metrics (test_scifact_evidence_finetune.TestData.test_metrics) ... ok
+test_non_cited_gold_document_is_included (test_scifact_evidence_finetune.TestData.test_non_cited_gold_document_is_included) ... ok
+test_bootstrap_identical (test_scifact_medcpt_budget.BudgetTests.test_bootstrap_identical) ... ok
+test_metric_missed (test_scifact_medcpt_budget.BudgetTests.test_metric_missed) ... ok
+test_metric_perfect (test_scifact_medcpt_budget.BudgetTests.test_metric_perfect) ... ok
+test_no_labels_in_ranking (test_scifact_medcpt_budget.BudgetTests.test_no_labels_in_ranking) ... ok
+test_rrf_half_half (test_scifact_medcpt_budget.BudgetTests.test_rrf_half_half) ... ok
+test_same_ranking_no_recall_gain_for_budget_ten (test_scifact_medcpt_budget.BudgetTests.test_same_ranking_no_recall_gain_for_budget_ten) ... ok
+test_baseline_decision (test_scifact_reliability.ReliabilityTests.test_baseline_decision) ... ok
+test_claim_conflicts (test_scifact_reliability.ReliabilityTests.test_claim_conflicts) ... ok
+test_empty_decisive_is_not_perfect_precision (test_scifact_reliability.ReliabilityTests.test_empty_decisive_is_not_perfect_precision) ... ok
+test_gold_does_not_affect_decision (test_scifact_reliability.ReliabilityTests.test_gold_does_not_affect_decision) ... ok
+test_invalid_probability_rejected (test_scifact_reliability.ReliabilityTests.test_invalid_probability_rejected) ... ok
+test_review_priority (test_scifact_reliability.ReliabilityTests.test_review_priority) ... ok
+test_strict_abstains (test_scifact_reliability.ReliabilityTests.test_strict_abstains) ... ok
+test_unjudged_is_excluded_from_precision (test_scifact_reliability.ReliabilityTests.test_unjudged_is_excluded_from_precision) ... ok
+test_any_and_complete_differ (test_scifact_sentence_selection.SentenceSelectionTests.test_any_and_complete_differ) ... ok
+test_detection_counts (test_scifact_sentence_selection.SentenceSelectionTests.test_detection_counts) ... ok
+test_oracle_positive_only (test_scifact_sentence_selection.SentenceSelectionTests.test_oracle_positive_only) ... ok
+test_parse_groups (test_scifact_sentence_selection.SentenceSelectionTests.test_parse_groups) ... ok
+test_select_in_source_order_not_ranking_order (test_scifact_sentence_selection.SentenceSelectionTests.test_select_in_source_order_not_ranking_order) ... ok
+test_binary_confusion (test_scifact_stance_v03.StanceTests.test_binary_confusion) ... ok
+test_conflicts_not_trained (test_scifact_stance_v03.StanceTests.test_conflicts_not_trained) ... ok
+test_decision_rejects_nonfinite_or_invalid_probabilities (test_scifact_stance_v03.StanceTests.test_decision_rejects_nonfinite_or_invalid_probabilities) ... ok
+test_disallow_empty_neutral_as_stance (test_scifact_stance_v03.StanceTests.test_disallow_empty_neutral_as_stance) ... ok
+test_evaluation_rejects_missing_predictions_and_unknown_labels (test_scifact_stance_v03.StanceTests.test_evaluation_rejects_missing_predictions_and_unknown_labels) ... ok
+test_gold_rationales_multi_sentence (test_scifact_stance_v03.StanceTests.test_gold_rationales_multi_sentence) ... ok
+test_split_disjoint_deterministic (test_scifact_stance_v03.StanceTests.test_split_disjoint_deterministic) ... ok
+test_split_examples (test_scifact_stance_v03.StanceTests.test_split_examples) ... ok
+test_uncertain_on_conflict (test_scifact_stance_v03.StanceTests.test_uncertain_on_conflict) ... ok
+test_uncertain_reduces_coverage (test_scifact_stance_v03.StanceTests.test_uncertain_reduces_coverage) ... ok
+test_unjudged_not_scored_as_negative (test_scifact_stance_v03.StanceTests.test_unjudged_not_scored_as_negative) ... ok
+test_concurrent_requests_are_serialized_safely (test_server.HttpApiTests.test_concurrent_requests_are_serialized_safely) ... 127.0.0.1 - - [04/Dec/2026 22:58:24] "GET /collections HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 22:58:24] "GET /collections HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 22:58:24] "GET /collections HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 22:58:24] "GET /collections HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 22:58:24] "GET /collections HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 22:58:24] "GET /collections HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 22:58:24] "GET /collections HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 22:58:24] "GET /collections HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 22:58:24] "GET /collections HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 22:58:24] "GET /collections HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 22:58:24] "GET /collections HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 22:58:24] "GET /collections HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 22:58:24] "GET /collections HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 22:58:24] "GET /collections HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 22:58:24] "GET /collections HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 22:58:24] "GET /collections HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 22:58:24] "GET /collections HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 22:58:24] "GET /collections HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 22:58:24] "GET /collections HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 22:58:24] "GET /collections HTTP/1.1" 200 -
+ok
+test_http_round_trip (test_server.HttpApiTests.test_http_round_trip) ... 127.0.0.1 - - [04/Dec/2026 22:58:24] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 22:58:24] "POST /collections HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 22:58:24] "POST /documents HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 22:58:24] "POST /search HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 22:58:24] "POST /indexes/hnsw HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 22:58:24] "GET /indexes/hnsw?collection=api HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 22:58:24] "POST /search/approx HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 22:58:24] "POST /search/keyword HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 22:58:24] "POST /search/hybrid HTTP/1.1" 200 -
+ok
+test_hybrid_api_preserves_requested_lexical_result (test_server.HttpApiTests.test_hybrid_api_preserves_requested_lexical_result) ... 127.0.0.1 - - [04/Dec/2026 22:58:24] "POST /collections HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 22:58:24] "POST /documents HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 22:58:24] "POST /documents HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 22:58:24] "POST /search/hybrid HTTP/1.1" 200 -
+ok
+test_non_ascii_token_returns_unauthorized (test_server.HttpApiTests.test_non_ascii_token_returns_unauthorized) ... 127.0.0.1 - - [04/Dec/2026 22:58:24] "GET /collections HTTP/1.1" 401 -
+ok
+test_rejects_cross_origin_and_non_json_requests (test_server.HttpApiTests.test_rejects_cross_origin_and_non_json_requests) ... 127.0.0.1 - - [04/Dec/2026 22:58:24] "POST /collections HTTP/1.1" 403 -
+127.0.0.1 - - [04/Dec/2026 22:58:24] "POST /collections HTTP/1.1" 415 -
+ok
+test_rejects_invalid_token (test_server.HttpApiTests.test_rejects_invalid_token) ... 127.0.0.1 - - [04/Dec/2026 22:58:24] "GET /collections HTTP/1.1" 401 -
+ok
+test_rejects_nonstandard_json_constants (test_server.HttpApiTests.test_rejects_nonstandard_json_constants) ... 127.0.0.1 - - [04/Dec/2026 22:58:24] "POST /collections HTTP/1.1" 400 -
+ok
+test_unauthenticated_api_rejects_foreign_or_malformed_host (test_server.HttpApiTests.test_unauthenticated_api_rejects_foreign_or_malformed_host) ... 127.0.0.1 - - [04/Dec/2026 22:58:24] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 22:58:24] "GET /health HTTP/1.1" 403 -
+127.0.0.1 - - [04/Dec/2026 22:58:24] "GET /health HTTP/1.1" 400 -
+ok
+test_audit_offline (test_splotdb_clinical_evidence_v01.ClinicalEvidenceTests.test_audit_offline) ... ok
+test_clinical_trial (test_splotdb_clinical_evidence_v01.ClinicalEvidenceTests.test_clinical_trial) ... ok
+test_duplicate_pmids_rejected (test_splotdb_clinical_evidence_v01.ClinicalEvidenceTests.test_duplicate_pmids_rejected) ... ok
+test_mechanistic_claim (test_splotdb_clinical_evidence_v01.ClinicalEvidenceTests.test_mechanistic_claim) ... ok
+test_meta_review (test_splotdb_clinical_evidence_v01.ClinicalEvidenceTests.test_meta_review) ... ok
+test_no_automatic_efficacy (test_splotdb_clinical_evidence_v01.ClinicalEvidenceTests.test_no_automatic_efficacy) ... ok
+test_preclinical_animal (test_splotdb_clinical_evidence_v01.ClinicalEvidenceTests.test_preclinical_animal) ... ok
+test_rct_pubmed (test_splotdb_clinical_evidence_v01.ClinicalEvidenceTests.test_rct_pubmed) ... ok
+test_retraction (test_splotdb_clinical_evidence_v01.ClinicalEvidenceTests.test_retraction) ... ok
+test_review_metadata_wins_over_animal_text (test_splotdb_clinical_evidence_v01.ClinicalEvidenceTests.test_review_metadata_wins_over_animal_text) ... ok
+test_review_title_heuristic (test_splotdb_clinical_evidence_v01.ClinicalEvidenceTests.test_review_title_heuristic) ... ok
+test_unknown_generic_journal (test_splotdb_clinical_evidence_v01.ClinicalEvidenceTests.test_unknown_generic_journal) ... ok
+test_unknown_never_becomes_annotated (test_splotdb_clinical_evidence_v01.ClinicalEvidenceTests.test_unknown_never_becomes_annotated) ... ok
+test_absence_of_evidence_not_truth (test_splotdb_clinical_evidence_v02.ClinicalV02Tests.test_absence_of_evidence_not_truth) ... ok
+test_case_report_is_not_trial (test_splotdb_clinical_evidence_v02.ClinicalV02Tests.test_case_report_is_not_trial) ... ok
+test_cohort_extracts_negative_outcome_from_conclusion (test_splotdb_clinical_evidence_v02.ClinicalV02Tests.test_cohort_extracts_negative_outcome_from_conclusion) ... ok
+test_cohort_model_support_mismatch_but_prediction_preserved (test_splotdb_clinical_evidence_v02.ClinicalV02Tests.test_cohort_model_support_mismatch_but_prediction_preserved) ... ok
+test_cohort_overrides_misleading_pubmed_rct_tag (test_splotdb_clinical_evidence_v02.ClinicalV02Tests.test_cohort_overrides_misleading_pubmed_rct_tag) ... ok
+test_generalizability_posthoc_summary_not_new_rct (test_splotdb_clinical_evidence_v02.ClinicalV02Tests.test_generalizability_posthoc_summary_not_new_rct) ... ok
+test_links_study16_19_but_does_not_claim_independence (test_splotdb_clinical_evidence_v02.ClinicalV02Tests.test_links_study16_19_but_does_not_claim_independence) ... ok
+test_negated_benefit_is_not_reported_as_positive (test_splotdb_clinical_evidence_v02.ClinicalV02Tests.test_negated_benefit_is_not_reported_as_positive) ... ok
+test_no_auto_refute_for_no_effect (test_splotdb_clinical_evidence_v02.ClinicalV02Tests.test_no_auto_refute_for_no_effect) ... ok
+test_no_fabricated_study_group (test_splotdb_clinical_evidence_v02.ClinicalV02Tests.test_no_fabricated_study_group) ... ok
+test_no_result_unstructured_is_not_negative (test_splotdb_clinical_evidence_v02.ClinicalV02Tests.test_no_result_unstructured_is_not_negative) ... ok
+test_parent_trial_link_via_nct (test_splotdb_clinical_evidence_v02.ClinicalV02Tests.test_parent_trial_link_via_nct) ... ok
+test_posthoc_support_summary_vs_model_refute (test_splotdb_clinical_evidence_v02.ClinicalV02Tests.test_posthoc_support_summary_vs_model_refute) ... ok
+test_posthoc_title_overrides_rct_meta (test_splotdb_clinical_evidence_v02.ClinicalV02Tests.test_posthoc_title_overrides_rct_meta) ... ok
+test_potential_benefit_is_not_proven_effect (test_splotdb_clinical_evidence_v02.ClinicalV02Tests.test_potential_benefit_is_not_proven_effect) ... ok
+test_primary_trial_stays_rct_even_if_background_mentions_posthoc (test_splotdb_clinical_evidence_v02.ClinicalV02Tests.test_primary_trial_stays_rct_even_if_background_mentions_posthoc) ... ok
+test_prior_negative_result_does_not_override_current_positive_trial (test_splotdb_clinical_evidence_v02.ClinicalV02Tests.test_prior_negative_result_does_not_override_current_positive_trial) ... ok
+test_rct_label_not_auto_proof (test_splotdb_clinical_evidence_v02.ClinicalV02Tests.test_rct_label_not_auto_proof) ... ok
+test_read_only_audit_and_no_overwrite (test_splotdb_clinical_evidence_v02.ClinicalV02Tests.test_read_only_audit_and_no_overwrite) ... ok
+test_retraction_cannot_be_overridden_by_design_heuristics (test_splotdb_clinical_evidence_v02.ClinicalV02Tests.test_retraction_cannot_be_overridden_by_design_heuristics) ... ok
+test_review_metadata (test_splotdb_clinical_evidence_v02.ClinicalV02Tests.test_review_metadata) ... ok
+test_section_extractor_priority (test_splotdb_clinical_evidence_v02.ClinicalV02Tests.test_section_extractor_priority) ... ok
+test_separate_positive_endpoint_survives_negation (test_splotdb_clinical_evidence_v02.ClinicalV02Tests.test_separate_positive_endpoint_survives_negation) ... ok
+test_staging_mixed_endpoints (test_splotdb_clinical_evidence_v02.ClinicalV02Tests.test_staging_mixed_endpoints) ... ok
+test_staging_posthoc_is_secondary (test_splotdb_clinical_evidence_v02.ClinicalV02Tests.test_staging_posthoc_is_secondary) ... ok
+test_unlabelled_native_section_is_analyzed_as_unstructured (test_splotdb_clinical_evidence_v02.ClinicalV02Tests.test_unlabelled_native_section_is_analyzed_as_unstructured) ... ok
+test_audit_and_no_overwrite (test_splotdb_effect_recovery_v01.RecoveryTests.test_audit_and_no_overwrite) ... ok
+test_bare_measure_and_interval_unknown (test_splotdb_effect_recovery_v01.RecoveryTests.test_bare_measure_and_interval_unknown) ... ok
+test_duplicate_queue_rejected (test_splotdb_effect_recovery_v01.RecoveryTests.test_duplicate_queue_rejected) ... ok
+test_explicit_abbreviation (test_splotdb_effect_recovery_v01.RecoveryTests.test_explicit_abbreviation) ... ok
+test_interaction_not_inferred (test_splotdb_effect_recovery_v01.RecoveryTests.test_interaction_not_inferred) ... ok
+test_invalid_p (test_splotdb_effect_recovery_v01.RecoveryTests.test_invalid_p) ... ok
+test_no_background (test_splotdb_effect_recovery_v01.RecoveryTests.test_no_background) ... ok
+test_no_ordinary_or (test_splotdb_effect_recovery_v01.RecoveryTests.test_no_ordinary_or) ... ok
+test_reversed_bounds_flagged (test_splotdb_effect_recovery_v01.RecoveryTests.test_reversed_bounds_flagged) ... ok
+test_unlinked_p_required (test_splotdb_effect_recovery_v01.RecoveryTests.test_unlinked_p_required) ... ok
+test_wrong_source_rejected (test_splotdb_effect_recovery_v01.RecoveryTests.test_wrong_source_rejected) ... ok
+test_query_uses_real_helpers_with_mocked_models (test_splotdb_live_evidence_v01.TestOfflineEngine.test_query_uses_real_helpers_with_mocked_models) ... ok
+test_neutral_abstains (test_splotdb_live_evidence_v01.TestPrediction.test_neutral_abstains) ... ok
+test_no_evidence_not_refute (test_splotdb_live_evidence_v01.TestPrediction.test_no_evidence_not_refute) ... ok
+test_out_of_range (test_splotdb_live_evidence_v01.TestPrediction.test_out_of_range) ... ok
+test_prob_nonfinite (test_splotdb_live_evidence_v01.TestPrediction.test_prob_nonfinite) ... ok
+test_refute (test_splotdb_live_evidence_v01.TestPrediction.test_refute) ... ok
+test_support (test_splotdb_live_evidence_v01.TestPrediction.test_support) ... ok
+test_prediction_not_truth (test_splotdb_live_evidence_v01.TestRecords.test_prediction_not_truth) ... ok
+test_unknown_truth (test_splotdb_live_evidence_v01.TestRecords.test_unknown_truth) ... ok
+test_control (test_splotdb_live_evidence_v01.TestValidation.test_control) ... ok
+test_empty (test_splotdb_live_evidence_v01.TestValidation.test_empty) ... ok
+test_long (test_splotdb_live_evidence_v01.TestValidation.test_long) ... ok
+test_short (test_splotdb_live_evidence_v01.TestValidation.test_short) ... ok
+test_valid (test_splotdb_live_evidence_v01.TestValidation.test_valid) ... ok
+test_wrong_type (test_splotdb_live_evidence_v01.TestValidation.test_wrong_type) ... ok
+test_complete (test_splotdb_outcome_linking_v01.Tests.test_complete) ... ok
+test_duplicates (test_splotdb_outcome_linking_v01.Tests.test_duplicates) ... ok
+test_flagged_ci (test_splotdb_outcome_linking_v01.Tests.test_flagged_ci) ... ok
+test_multiple_estimates (test_splotdb_outcome_linking_v01.Tests.test_multiple_estimates) ... ok
+test_no_anchor (test_splotdb_outcome_linking_v01.Tests.test_no_anchor) ... ok
+test_no_cross_parenthetical (test_splotdb_outcome_linking_v01.Tests.test_no_cross_parenthetical) ... ok
+test_separate (test_splotdb_outcome_linking_v01.Tests.test_separate) ... ok
+test_source_verify (test_splotdb_outcome_linking_v01.Tests.test_source_verify) ... ok
+test_context_hash_mismatch (test_splotdb_pico_review_v01.PicoTests.test_context_hash_mismatch) ... ok
+test_end_to_end_and_integrity (test_splotdb_pico_review_v01.PicoTests.test_end_to_end_and_integrity) ... ok
+test_exact_quote (test_splotdb_pico_review_v01.PicoTests.test_exact_quote) ... ok
+test_missing_optional (test_splotdb_pico_review_v01.PicoTests.test_missing_optional) ... ok
+test_no_seed (test_splotdb_pico_review_v01.PicoTests.test_no_seed) ... ok
+test_quote_missing (test_splotdb_pico_review_v01.PicoTests.test_quote_missing) ... ok
+test_quote_source_mismatch (test_splotdb_pico_review_v01.PicoTests.test_quote_source_mismatch) ... ok
+test_fetch_mocked (test_splotdb_pubmed_pilot_v01.Tests.test_fetch_mocked) ... ok
+test_index_and_inspect_offline (test_splotdb_pubmed_pilot_v01.Tests.test_index_and_inspect_offline) ...   Embedded 1/1
+Building HNSW index...
+ok
+test_integer_and_string_pmids_are_the_same_identifier (test_splotdb_pubmed_pilot_v01.Tests.test_integer_and_string_pmids_are_the_same_identifier) ... ok
+test_invalid_email (test_splotdb_pubmed_pilot_v01.Tests.test_invalid_email) ... ok
+test_invalid_jsonl (test_splotdb_pubmed_pilot_v01.Tests.test_invalid_jsonl) ... ok
+test_metadata_change_is_indexed_without_reembedding (test_splotdb_pubmed_pilot_v01.Tests.test_metadata_change_is_indexed_without_reembedding) ...   Embedded 1/1
+Building HNSW index...
+ok
+test_read_only_inspection_handles_uri_characters_in_path (test_splotdb_pubmed_pilot_v01.Tests.test_read_only_inspection_handles_uri_characters_in_path) ... ok
+test_refuse_scifact_db (test_splotdb_pubmed_pilot_v01.Tests.test_refuse_scifact_db) ... ok
+test_restricted_endpoint (test_splotdb_pubmed_pilot_v01.Tests.test_restricted_endpoint) ... ok
+test_retraction_flag (test_splotdb_pubmed_pilot_v01.Tests.test_retraction_flag) ... ok
+test_search_order (test_splotdb_pubmed_pilot_v01.Tests.test_search_order) ... ok
+test_short_embedding_batch_fails_instead_of_silently_dropping_rows (test_splotdb_pubmed_pilot_v01.Tests.test_short_embedding_batch_fails_instead_of_silently_dropping_rows) ... ok
+test_skip_duplicate_and_preserve (test_splotdb_pubmed_pilot_v01.Tests.test_skip_duplicate_and_preserve) ... ok
+test_split_sentences (test_splotdb_pubmed_pilot_v01.Tests.test_split_sentences) ... ok
+test_xml_main (test_splotdb_pubmed_pilot_v01.Tests.test_xml_main) ... ok
+test_xml_missing_abstract (test_splotdb_pubmed_pilot_v01.Tests.test_xml_missing_abstract) ... ok
+test_audit_no_overwrite (test_splotdb_quantitative_evidence_v01.QuantTests.test_audit_no_overwrite) ... ok
+test_counts_not_total (test_splotdb_quantitative_evidence_v01.QuantTests.test_counts_not_total) ... ok
+test_live_flags (test_splotdb_quantitative_evidence_v01.QuantTests.test_live_flags) ... ok
+test_missing_regression (test_splotdb_quantitative_evidence_v01.QuantTests.test_missing_regression) ... ok
+test_mock_live_audit (test_splotdb_quantitative_evidence_v01.QuantTests.test_mock_live_audit) ... ok
+test_native_section (test_splotdb_quantitative_evidence_v01.QuantTests.test_native_section) ... ok
+test_negative_bounds (test_splotdb_quantitative_evidence_v01.QuantTests.test_negative_bounds) ... ok
+test_nonfinite (test_splotdb_quantitative_evidence_v01.QuantTests.test_nonfinite) ... ok
+test_ordinary_or (test_splotdb_quantitative_evidence_v01.QuantTests.test_ordinary_or) ... ok
+test_p_inequality (test_splotdb_quantitative_evidence_v01.QuantTests.test_p_inequality) ... ok
+test_provenance (test_splotdb_quantitative_evidence_v01.QuantTests.test_provenance) ... ok
+test_trial (test_splotdb_quantitative_evidence_v01.QuantTests.test_trial) ... ok
+test_audit_no_overwrite (test_splotdb_quantitative_evidence_v02.QuantTests.test_audit_no_overwrite) ... ok
+test_counts_not_total (test_splotdb_quantitative_evidence_v02.QuantTests.test_counts_not_total) ... ok
+test_expanded_abbreviations (test_splotdb_quantitative_evidence_v02.QuantTests.test_expanded_abbreviations) ... ok
+test_library_count (test_splotdb_quantitative_evidence_v02.QuantTests.test_library_count) ... ok
+test_live_error_does_not_block_audit (test_splotdb_quantitative_evidence_v02.QuantTests.test_live_error_does_not_block_audit) ... ok
+test_live_flags (test_splotdb_quantitative_evidence_v02.QuantTests.test_live_flags) ... ok
+test_missing_regression (test_splotdb_quantitative_evidence_v02.QuantTests.test_missing_regression) ... ok
+test_mock_live_audit (test_splotdb_quantitative_evidence_v02.QuantTests.test_mock_live_audit) ... ok
+test_native_section (test_splotdb_quantitative_evidence_v02.QuantTests.test_native_section) ... ok
+test_negative_bounds (test_splotdb_quantitative_evidence_v02.QuantTests.test_negative_bounds) ... ok
+test_nonfinite (test_splotdb_quantitative_evidence_v02.QuantTests.test_nonfinite) ... ok
+test_old_p_inequality (test_splotdb_quantitative_evidence_v02.QuantTests.test_old_p_inequality) ... ok
+test_ordinary_or (test_splotdb_quantitative_evidence_v02.QuantTests.test_ordinary_or) ... ok
+test_p_inequality (test_splotdb_quantitative_evidence_v02.QuantTests.test_p_inequality) ... ok
+test_protein_identifier (test_splotdb_quantitative_evidence_v02.QuantTests.test_protein_identifier) ... ok
+test_provenance (test_splotdb_quantitative_evidence_v02.QuantTests.test_provenance) ... ok
+test_real_count_preserved (test_splotdb_quantitative_evidence_v02.QuantTests.test_real_count_preserved) ... ok
+test_trial (test_splotdb_quantitative_evidence_v02.QuantTests.test_trial) ... ok
+test_trial_identifier (test_splotdb_quantitative_evidence_v02.QuantTests.test_trial_identifier) ... ok
+test_unknown_count_flagged (test_splotdb_quantitative_evidence_v02.QuantTests.test_unknown_count_flagged) ... ok
+test_agreement (test_healthver_blind_audit_v02.BlindAuditTests.test_agreement) ... ok
+test_html_only_blind_source (test_healthver_blind_audit_v02.BlindAuditTests.test_html_only_blind_source) ... ok
+test_kappa (test_healthver_blind_audit_v02.BlindAuditTests.test_kappa) ... ok
+test_kappa_undefined_when_all_labels_are_the_same (test_healthver_blind_audit_v02.BlindAuditTests.test_kappa_undefined_when_all_labels_are_the_same) ... ok
+test_metrics (test_healthver_blind_audit_v02.BlindAuditTests.test_metrics) ... ok
+test_reveal_preserves_completed_adjudication_template (test_healthver_blind_audit_v02.BlindAuditTests.test_reveal_preserves_completed_adjudication_template) ... ok
+test_sampling_claim_distinct_and_balanced (test_healthver_blind_audit_v02.BlindAuditTests.test_sampling_claim_distinct_and_balanced) ... ok
+test_sampling_deterministic (test_healthver_blind_audit_v02.BlindAuditTests.test_sampling_deterministic) ... ok
+test_sampling_insufficient_claims (test_healthver_blind_audit_v02.BlindAuditTests.test_sampling_insufficient_claims) ... ok
+test_validate_reject_mismatch (test_healthver_blind_audit_v02.BlindAuditTests.test_validate_reject_mismatch) ... ok
+test_validate_reject_unverified (test_healthver_blind_audit_v02.BlindAuditTests.test_validate_reject_unverified) ... ok
+test_validate_verified_provenance (test_healthver_blind_audit_v02.BlindAuditTests.test_validate_verified_provenance) ... ok
+
+----------------------------------------------------------------------
+Ran 292 tests in 9.047s
+
+OK

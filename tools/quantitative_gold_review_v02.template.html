@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SplotDB — złoty zbiór statystyk v0.2</title>
+<style>
+:root{color-scheme:light;--ink:#1d2734;--muted:#4f5b6a;--border:#d9e0e7;--soft:#f5f7f9;--accent:#134d69;--ok:#147d5e;--mark:#ffe08a;--ex:#24668f;--gold:#7a5e08;--bad:#a33a2b}
+*{box-sizing:border-box}body{margin:0;font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#eef2f5}
+main{max-width:1180px;margin:auto;padding:20px 16px 60px}h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:0 0 8px}h3{font-size:13px;margin:14px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}h4{margin:12px 0 4px;font-size:14px}
+p{margin:6px 0}.muted{color:var(--muted)}.tiny{font-size:12px;color:var(--muted)}code{background:var(--soft);padding:0 4px;border-radius:4px;font-size:13px}
+.card{background:#fff;border:1px solid var(--border);border-radius:13px;padding:16px 20px;margin:14px 0;box-shadow:0 2px 12px #152c410b}
+.flex{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.between{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+input[type=text],textarea,select{font:inherit;border:1px solid #9fb0bf;border-radius:8px;padding:6px 9px;background:#fff;color:var(--ink)}textarea{width:100%;min-height:64px;resize:vertical}
+button{border:1px solid #9fb0bf;border-radius:8px;background:#fff;cursor:pointer;padding:7px 12px;font:inherit;color:var(--ink)}button:hover{background:#eef5f8}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}button.primary:hover{background:#0e3f57}button:disabled{opacity:.45;cursor:not-allowed}
+button.small{padding:3px 8px;font-size:12px;border-radius:6px}button.on{background:#dff4e9;border-color:#5fae8d;color:#0d5539;font-weight:600}button.warn.on{background:#fbe3df;border-color:#d08a7f;color:var(--bad)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.tabs button{border-radius:8px 8px 0 0}.tabs button.cur{background:var(--accent);color:#fff;border-color:var(--accent)}
+.progress{height:8px;background:#dee6ec;border-radius:8px;overflow:hidden;margin-top:8px}.bar{height:100%;width:0;background:var(--ok)}
+#map{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}#map button{min-width:34px;padding:3px 6px;font-size:12px}#map .ip{background:#fff6d6;border-color:#c9a93f}#map .done{background:#dff4e9;border-color:#5fae8d}#map .skip{background:#eceff3;text-decoration:line-through}#map .cur{outline:3px solid var(--accent);outline-offset:1px}
+.banner{display:none;padding:10px 14px;border-radius:10px;margin:10px 0;font-weight:600}.banner.err{display:block;background:#fbe3df;color:#7d2418;border:1px solid #d08a7f}.banner.info{display:block;background:#fff6d6;border:1px solid #c9a93f}
+.sec{margin:10px 0}.label{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.04em}
+.text{white-space:pre-wrap;overflow-wrap:anywhere;background:#f9fafb;border:1px solid var(--border);border-radius:8px;padding:12px 14px;line-height:1.85}
+.mk{background:var(--mark);border-radius:3px}.rt{background:#eee;text-decoration:line-through}.ex{box-shadow:inset 0 -3px 0 var(--ex);cursor:pointer}.flash{animation:fl 1s}@keyframes fl{from{background:#9fd3f0}}
+#tool{position:absolute;display:none;z-index:5;background:#fff;border:1px solid var(--border);border-radius:10px;padding:6px;box-shadow:0 6px 24px #0003}
+.item{border:1px solid var(--border);border-radius:9px;padding:8px 10px;margin:6px 0;background:#fff}.item.judged{border-color:#5fae8d}.item.retracted{opacity:.6}
+.raw{font-family:ui-monospace,Menlo,monospace;font-size:13px;background:var(--soft);padding:1px 5px;border-radius:4px}
+.kind{font-size:11px;font-weight:700;color:#fff;background:var(--ex);border-radius:4px;padding:1px 6px}.kind.g{background:var(--gold)}
+details.codebook{background:#fffdf3;border:1px solid #e6d79b;border-radius:10px;padding:8px 14px}details.codebook summary{cursor:pointer;font-weight:650}
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px}@media(max-width:860px){.grid{grid-template-columns:1fr}}
+</style></head><body><main>
+<div class="card"><div class="between"><div><h1>Złoty zbiór: statystyki w abstraktach</h1>
+<div class="muted" id="sub"></div></div>
+<div class="flex"><label class="tiny">Recenzent <input type="text" id="reviewer" size="10" placeholder="inicjały" autocomplete="off"></label>
+<button class="primary" id="export">Eksportuj CSV</button><button id="backup">Kopia JSON</button><label class="tiny"><button id="importBtn" type="button">Importuj kopię</button><input type="file" id="importFile" accept=".json,application/json" hidden></label></div></div>
+<div id="bannerErr" class="banner" role="alert"></div><div id="bannerInfo" class="banner" role="status"></div>
+<div class="flex tabs" style="margin-top:10px" role="tablist" id="tabs"></div>
+<div class="progress"><div class="bar" id="bar"></div></div><div class="tiny" id="prog"></div><div id="map" aria-label="Lista prac"></div></div>
+
+<details class="codebook card" id="cb"><summary>Codebook: reguły zaznaczania i oceny (przeczytaj przed kalibracją)</summary>
+<p class="tiny">Kolejność: <b>Kalibracja</b> (2 prace, nie liczy się do wyników), potem <b>Recall</b> w ustalonej kolejności (następna praca odblokowuje się po ukończeniu albo pominięciu poprzedniej z podaniem powodu), na końcu <b>Precyzja</b> (tylko ocena wskazanych ekstrakcji). Zaznaczenia z fazy A po odsłonięciu ekstrakcji można jedynie wycofać, a wycofanie jest zapisywane. Postęp zapisuje się w tej przeglądarce; regularnie eksportuj CSV i kopię JSON.</p>
+__CODEBOOK_HTML__</details>
+
+<div class="grid"><div class="card"><h2 id="title"></h2><div class="tiny" id="meta"></div><div id="secs"></div></div>
+<div><div class="card"><div class="between"><h2 id="phase"></h2><button id="reveal" class="primary"></button></div>
+<div id="markwrap"><h3>Twoje zaznaczenia (faza A)</h3><div class="flex"><button class="small" id="markSel" title="Klawiatura: kliknij lub Tabem wejdź w tekst, ustaw kursor strzałkami, zaznacz Shift+strzałki, potem ten przycisk. Dotyk: przytrzymaj, zaznacz, potem ten przycisk.">Oznacz zaznaczony fragment</button><span class="tiny" id="selHint" role="status"></span></div><div id="marks"></div></div>
+<div id="exwrap"><h3 id="exTitle">Ekstrakcje narzędzia</h3><div id="exs"></div></div>
+<h3>Uwagi do pracy</h3><textarea id="notes" placeholder="np. wątpliwe przypadki (bez danych identyfikujących osoby)"></textarea>
+<div class="between" style="margin-top:10px"><button id="prev">← Poprzednia</button><button id="skip">Pomiń z powodem</button><button id="done">Oznacz jako ukończoną</button><button id="next">Następna →</button></div></div></div></div>
+<div id="tool" role="toolbar" aria-label="Rodzaj statystyki"></div>
+<script type="application/json" id="packet">__PACKET_JSON__</script>
+<script>
+const PK=JSON.parse(document.getElementById('packet').textContent),H=PK.header,ITEMS=PK.items,KEY='splotdb_quant_gold_v02:'+H.packet_sha256.slice(0,16);
+const TASKS=[['CALIBRATION','Kalibracja'],['RECALL','Recall'],['PRECISION','Precyzja']];
+const KINDS=[['P_VALUE','p'],['INTERVAL','Przedział'],['EFFECT','Efekt'],['ASSOCIATION','Asocjacja'],['COUNT','Liczebność']];
+const VERDICTS=[['CORRECT','Poprawne'],['WRONG_VALUE_OR_SPAN','Zła wartość/zakres'],['WRONG_KIND','Zły rodzaj'],['NOT_A_STATISTIC','To nie statystyka'],['UNSURE','Nie wiem']];
+const ROLES=['ENROLLED_OR_TOTAL','ARM_OR_CONTROL_GROUP','SCREENED','EXCLUDED_OR_WITHDRAWN','COMPLETED_OR_ANALYZED','EVENT_OR_OUTCOME','SUBGROUP','DEMOGRAPHIC_SUBSET','PLANNED','OTHER_STUDY_OR_BACKGROUND','PROPORTION_DENOMINATOR','ANIMAL','NOT_A_COUNT','UNCLEAR'];
+const COUNT_KINDS=new Set(['SAMPLE_SIZE_MENTION','ANIMAL_COUNT','NON_PARTICIPANT_COUNT']),LONG_MARK=80;
+const GROUP_OF={P_VALUE:'p',CONFIDENCE_INTERVAL:'Przedział',CREDIBLE_INTERVAL:'Przedział',EFFECT_ESTIMATE:'Efekt',ASSOCIATION_ESTIMATE:'Asocjacja',SAMPLE_SIZE_MENTION:'Liczebność',ANIMAL_COUNT:'Liczebność',NON_PARTICIPANT_COUNT:'Liczebność'};
+const byTask=t=>ITEMS.filter(i=>i.task===t),now=()=>new Date().toISOString();
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S={v:2,packet:H.packet_sha256,reviewer:'',task:'CALIBRATION',cur:{CALIBRATION:0,RECALL:0,PRECISION:0},papers:{},dirty:false,lastExport:null};
+let readOnly=false,pending=null,storageOk=true;
+const TASKS_PRESENT=TASKS.filter(([t])=>byTask(t).length);
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(validState(s))S=s}catch(e){storageError(e)}
+if(!byTask(S.task).length)S.task=TASKS_PRESENT[0][0];
+function validState(x){return !!x&&x.v===2&&x.packet===H.packet_sha256&&x.papers&&typeof x.papers==='object'&&TASKS.some(([t])=>t===x.task)&&x.cur&&TASKS.every(([t])=>Number.isInteger(x.cur[t])&&x.cur[t]>=0&&x.cur[t]<Math.max(1,byTask(t).length))}
+function storageError(e){storageOk=false;$('bannerErr').className='banner err';$('bannerErr').textContent='Zapis w przeglądarce nie działa ('+(e&&e.name||'błąd')+'). Eksportuj teraz kopię JSON, inaczej postęp przepadnie.'}
+function st(it){return S.papers['o'+it.order]||(S.papers['o'+it.order]={marks:[],verdicts:{},roles:{},revealed:it.task==='PRECISION',status:'NOT_STARTED',skip_reason:'',notes:'',opened_at:null,revealed_at:null,completed_at:null})}
+function persist(){if(readOnly)return;try{localStorage.setItem(KEY,JSON.stringify(S));storageOk=true;$('bannerErr').className='banner'}catch(e){storageError(e)}}
+function save(){if(readOnly)return;S.reviewer=$('reviewer').value.trim();S.dirty=true;persist()}
+const item=()=>byTask(S.task)[S.cur[S.task]];
+function reopen(s){if(!['COMPLETED','SKIPPED'].includes(s.status))return true;const it=item();
+  if(it.task==='RECALL'){const l=byTask('RECALL'),later=l.slice(l.indexOf(it)+1).filter(i=>{const x=S.papers['o'+i.order];return x&&['COMPLETED','SKIPPED'].includes(x.status)}).length;
+    if(later&&!confirm(`Ponowne otwarcie tej pracy zablokuje ${later} późniejszych prac i wyłączy je z analizy, dopóki jej nie zamkniesz. Kontynuować?`))return false}
+  s.status='IN_PROGRESS';s.completed_at=null;return true}
+// Recall papers unlock strictly in packet order, so the analysed set is always a prefix the reviewer did not choose.
+function unlocked(task,k){if(task!=='RECALL')return true;const l=byTask('RECALL');for(let i=0;i<k;i++){const s=S.papers['o'+l[i].order];if(!s||!['COMPLETED','SKIPPED'].includes(s.status))return false}return true}
+function go(task,k){pending=null;hideTool();S.task=task;S.cur[task]=k;const it=item(),s=st(it);if(!s.opened_at){s.opened_at=now();if(s.status==='NOT_STARTED')s.status='IN_PROGRESS'}save();render();scrollTo(0,0)}
+function render(){
+  const it=item(),s=st(it),list=byTask(S.task),k=S.cur[S.task];$('reviewer').value=S.reviewer||'';
+  $('sub').textContent=`Quantitative Evidence ${H.extractor.version} · pakiet ${H.packet_sha256.slice(0,10)} · ${H.in_sample==='NONE'?'zbiór wydzielony':'ocena w próbie (korpus deweloperski)'}`;
+  $('tabs').innerHTML=TASKS_PRESENT.map(([t,l])=>{const L=byTask(t),d=L.filter(i=>{const x=S.papers['o'+i.order];return x&&['COMPLETED','SKIPPED'].includes(x.status)}).length;return `<button role="tab" aria-selected="${t===S.task}" class="${t===S.task?'cur':''}" data-task="${t}">${l} ${d}/${L.length}</button>`}).join('');
+  const done=list.filter(i=>{const x=S.papers['o'+i.order];return x&&['COMPLETED','SKIPPED'].includes(x.status)}).length;
+  $('bar').style.width=(100*done/list.length)+'%';$('prog').textContent=`${TASKS.find(t=>t[0]===S.task)[1]}: zamknięte ${done}/${list.length}`+(S.lastExport?` · ostatni eksport ${S.lastExport.slice(0,16).replace('T',' ')}`:' · brak eksportu');
+  $('map').innerHTML=list.map((i,j)=>{const x=S.papers['o'+i.order],c=x&&x.status==='COMPLETED'?'done':x&&x.status==='SKIPPED'?'skip':x&&x.status==='IN_PROGRESS'?'ip':'';
+    return `<button class="${c} ${j===k?'cur':''}" data-k="${j}" ${unlocked(S.task,j)?'':'disabled title="Odblokuje się po zamknięciu poprzedniej pracy"'} aria-label="Praca ${j+1}">${j+1}</button>`}).join('');
+  $('title').textContent=`${k+1}. ${it.title}`;$('meta').textContent=`PMID ${it.pmid}`+(it.task==='RECALL'?' · próba recall':it.task==='CALIBRATION'?' · kalibracja (nie liczy się)':' · ocena precyzji');
+  $('secs').innerHTML=it.sections.map(sec=>`<div class="sec"><div class="label">${esc(sec.label)}</div><div class="text" tabindex="0" contenteditable="true" inputmode="none" spellcheck="false" aria-readonly="true" data-sec="${sec.index}">${segments(it,s,sec)}</div></div>`).join('');
+  const blind=it.task!=='PRECISION';
+  $('phase').textContent=!blind?'Ocena wskazanych ekstrakcji':s.revealed?'Faza B: ocena ekstrakcji':'Faza A: zaznacz statystyki na ślepo';
+  $('reveal').style.display=blind?'':'none';$('reveal').textContent=s.revealed?'Ekstrakcje odsłonięte':'Pokaż ekstrakcje';$('reveal').disabled=s.revealed||readOnly;
+  $('markwrap').style.display=blind?'':'none';
+  $('marks').innerHTML=s.marks.length?s.marks.map((m,j)=>`<div class="item ${m.retracted?'retracted':''}"><span class="kind g">${m.kind}</span> <span class="raw">${esc(m.quote)}</span>${m.anchored?' <span class="tiny">(dodane po odsłonięciu)</span>':''}${m.retracted?' <span class="tiny">(wycofane)</span>':''}
+    ${m.kind==='COUNT'&&!m.retracted?` <select class="small" data-mrole="${j}" aria-label="Rola (opcjonalnie)"><option value="">rola (opcj.)</option>${ROLES.map(r=>`<option ${m.role===r?'selected':''}>${r}</option>`).join('')}</select>`:''}
+    ${m.retracted?'':` <button class="small" data-del="${j}">${s.revealed&&!m.anchored?'wycofaj':'usuń'}</button>`}</div>`).join(''):'<div class="tiny">Brak. Zaznacz fragment w tekście po lewej.</div>';
+  $('exwrap').style.display=s.revealed?'':'none';$('exTitle').textContent=blind?'Ekstrakcje narzędzia (faza B)':'Ekstrakcje do oceny';
+  $('exs').innerHTML=!s.revealed?'':(it.extractions.length?it.extractions.map(e=>{const v=s.verdicts[e.mention_id],isc=COUNT_KINDS.has(e.kind),needRole=isc&&['CORRECT','WRONG_VALUE_OR_SPAN'].includes(v);
+    return `<div class="item ${v&&(!needRole||s.roles[e.mention_id])?'judged':''}" id="x-${cssid(e.mention_id)}"><span class="kind">${GROUP_OF[e.kind]}</span> <span class="tiny">${e.kind}</span> <span class="raw">${esc(e.raw)}</span>
+    <div class="tiny">${esc(summary(e))}</div><div class="flex" style="margin-top:5px" role="group" aria-label="Ocena">${VERDICTS.map(([c,l])=>`<button class="small ${c==='CORRECT'?'':'warn'} ${v===c?'on':''}" aria-pressed="${v===c}" data-mid="${esc(e.mention_id)}" data-v="${c}">${l}</button>`).join('')}</div>
+    ${isc?`<div class="tiny" style="margin-top:5px">Rola (podpowiedź narzędzia ukryta): <select data-role="${esc(e.mention_id)}"><option value="">— wybierz —</option>${ROLES.map(r=>`<option ${s.roles[e.mention_id]===r?'selected':''}>${r}</option>`).join('')}</select></div>`:''}</div>`}).join(''):'<div class="tiny">Narzędzie nic tu nie znalazło.</div>');
+  $('notes').value=s.notes||'';$('done').textContent=s.status==='COMPLETED'?'Ukończona ✓':'Oznacz jako ukończoną';$('done').classList.toggle('on',s.status==='COMPLETED');
+  $('skip').style.display=it.task==='RECALL'?'':'none';$('skip').textContent=s.status==='SKIPPED'?'Pominięta: '+s.skip_reason.slice(0,30):'Pomiń z powodem';
+  $('prev').disabled=k===0;$('next').disabled=k===list.length-1||!unlocked(S.task,k+1);
+  document.querySelectorAll('main button,main select,main textarea,main input').forEach(el=>{if(readOnly&&!['export','backup'].includes(el.id))el.disabled=true});
+}
+function cssid(s){return s.replace(/[^A-Za-z0-9_-]/g,'_')}
+function summary(e){const p=e.parsed||{};return ['value','count','numerator','operator','measure_as_written','unit','lower','upper','bound_unit'].filter(k=>p[k]!==undefined&&p[k]!==null).map(k=>`${k}=${p[k]}`).join(' · ')+(e.flags&&e.flags.length?' · flags: '+e.flags.join(','):'')}
+function segments(it,s,sec){
+  const t=sec.text,ms=s.marks.filter(m=>m.section_index===sec.index),xs=s.revealed?it.extractions.filter(e=>e.section_index===sec.index):[];
+  const cuts=new Set([0,t.length]);ms.forEach(m=>{cuts.add(m.start);cuts.add(m.end)});xs.forEach(e=>{cuts.add(e.start_in_normalized_section);cuts.add(e.end_in_normalized_section)});
+  const pts=[...cuts].sort((a,b)=>a-b);let out='';
+  for(let j=0;j<pts.length-1;j++){const a=pts[j],b=pts[j+1],seg=esc(t.slice(a,b));
+    const m=ms.find(x=>x.start<=a&&b<=x.end),x=xs.find(e=>e.start_in_normalized_section<=a&&b<=e.end_in_normalized_section);
+    out+=m||x?`<span class="${m?(m.retracted?'rt':'mk'):''} ${x?'ex':''}" ${x?`data-x="${esc(x.mention_id)}"`:''}>${seg}</span>`:seg}
+  return out}
+const textBox=n=>{const el=n&&(n.nodeType===1?n:n.parentElement);return el&&el.closest('.text')};
+function offset(box,node,off){const r=document.createRange();r.setStart(box,0);r.setEnd(node,off);return r.toString().length}
+function hideTool(){$('tool').style.display='none'}
+function capture(fromButton){
+  const it=item(),s=st(it);if(readOnly||it.task==='PRECISION')return;
+  const sel=getSelection();if(!sel.rangeCount||sel.isCollapsed){if(fromButton)$('selHint').textContent='Najpierw zaznacz fragment tekstu.';return}
+  const rg=sel.getRangeAt(0),box=textBox(rg.startContainer);
+  if(!box){$('selHint').textContent='Zaznaczenie musi zaczynać się w tekście abstraktu.';hideTool();return}
+  const idx=+box.dataset.sec,txt=it.sections[idx].text;let a=offset(box,rg.startContainer,rg.startOffset);
+  // A selection running past this section (e.g. triple-click) is clamped to the section end.
+  let b=textBox(rg.endContainer)===box?offset(box,rg.endContainer,rg.endOffset):txt.length;
+  while(a<b&&/\s/.test(txt[a]))a++;while(b>a&&/\s/.test(txt[b-1]))b--;if(b<=a)return;
+  pending={order:it.order,section_index:idx,start:a,end:b,quote:txt.slice(a,b)};$('selHint').textContent='';
+  const rect=rg.getBoundingClientRect();const tool=$('tool');tool.innerHTML=KINDS.map(([c,l])=>`<button class="small" data-kind="${c}">${l}</button>`).join(' ');
+  tool.style.left=(scrollX+Math.max(8,Math.min(innerWidth-340,rect.left)))+'px';tool.style.top=(scrollY+rect.bottom+6)+'px';tool.style.display='block';
+  if(fromButton)tool.querySelector('button').focus()}
+function addMark(kind){
+  const it=item(),s=st(it);if(!pending||pending.order!==it.order){pending=null;hideTool();return}
+  const p=pending,clash=s.marks.find(m=>!m.retracted&&m.kind===kind&&m.section_index===p.section_index&&m.start<p.end&&p.start<m.end);
+  if(clash){alert('To miejsce ma już zaznaczenie tego rodzaju: „'+clash.quote+'”.');return}
+  if(p.end-p.start>LONG_MARK&&!confirm('Zaznaczenie ma '+(p.end-p.start)+' znaków. Czy obejmuje tylko jedną statystykę? (Codebook: rozbij na osobne)'))return;
+  if(!reopen(s))return;
+  s.marks.push({section_index:p.section_index,start:p.start,end:p.end,quote:p.quote,kind,role:'',anchored:s.revealed,retracted:false,created_at:now(),retracted_at:null});
+  pending=null;hideTool();getSelection().removeAllRanges();save();render()}
+document.addEventListener('mouseup',ev=>{if(!$('tool').contains(ev.target))setTimeout(()=>capture(false),0)});
+document.addEventListener('touchend',ev=>{if(!$('tool').contains(ev.target))setTimeout(()=>capture(false),350)});
+document.addEventListener('keyup',ev=>{if(ev.key==='Escape'){pending=null;hideTool();return}if(ev.shiftKey&&textBox(document.activeElement))capture(false)});
+document.addEventListener('click',ev=>{const t=ev.target;if(readOnly&&!['export','backup'].includes(t.id))return;const it=item(),s=st(it);
+  if(t.dataset.kind){addMark(t.dataset.kind);return}
+  if(t.dataset.task){go(t.dataset.task,S.cur[t.dataset.task]);return}
+  if(t.dataset.k!==undefined){go(S.task,+t.dataset.k);return}
+  if(t.dataset.del!==undefined){const m=s.marks[+t.dataset.del];if(!reopen(s))return;
+    // Blind marks are evidence for recall: after the reveal they can only be retracted, and the retraction is exported.
+    if(s.revealed&&!m.anchored){if(!confirm('Wycofać zaznaczenie z fazy A? Wycofanie zostanie zapisane i uwzględnione w analizie wrażliwości.'))return;m.retracted=true;m.retracted_at=now()}else s.marks.splice(+t.dataset.del,1);
+    save();render();return}
+  if(t.dataset.v){if(s.verdicts[t.dataset.mid]===t.dataset.v||!reopen(s))return;s.verdicts[t.dataset.mid]=t.dataset.v;save();render();return}
+  const x=t.closest&&t.closest('[data-x]');
+  if(x&&getSelection().isCollapsed&&$('tool').style.display!=='block'){const el=$('x-'+cssid(x.dataset.x));if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1000)}}});
+document.addEventListener('change',ev=>{const t=ev.target,s=st(item());if(readOnly)return;
+  if(t.dataset.role!==undefined){if((s.roles[t.dataset.role]||'')===t.value)return;if(!reopen(s)){render();return}s.roles[t.dataset.role]=t.value;save();render()}
+  if(t.dataset.mrole!==undefined){s.marks[+t.dataset.mrole].role=t.value;save()}});
+$('markSel').onclick=()=>capture(true);
+$('reveal').onclick=()=>{const s=st(item());if(!s.marks.some(m=>!m.retracted)){if(!confirm('Nie zaznaczono żadnej statystyki. Potwierdzasz, że ten abstrakt nie zawiera statystyk według codebooka? (zapisywane w eksporcie)'))return;s.no_stats_confirmed=true}s.revealed=true;s.revealed_at=now();save();render()};
+$('notes').oninput=()=>{st(item()).notes=$('notes').value;save()};$('reviewer').oninput=save;
+$('prev').onclick=()=>go(S.task,S.cur[S.task]-1);$('next').onclick=()=>go(S.task,S.cur[S.task]+1);
+$('skip').onclick=()=>{const s=st(item());if(s.status==='SKIPPED'){if(!reopen(s))return;s.skip_reason=''}else{const r=prompt('Powód pominięcia (zapisany w eksporcie):');if(!r||!r.trim())return;s.status='SKIPPED';s.skip_reason=r.trim();s.completed_at=now()}save();render()};
+$('done').onclick=()=>{const it=item(),s=st(it);
+  if(s.status==='COMPLETED'){if(reopen(s)){save();render()}return}
+  if(!s.revealed)return alert('Najpierw zakończ fazę A i odsłoń ekstrakcje.');
+  const miss=it.extractions.filter(e=>!s.verdicts[e.mention_id]||(COUNT_KINDS.has(e.kind)&&['CORRECT','WRONG_VALUE_OR_SPAN'].includes(s.verdicts[e.mention_id])&&!s.roles[e.mention_id]));
+  if(miss.length)return alert(`Brak oceny dla ${miss.length} ekstrakcji (werdykt, a dla poprawnych liczebności także rola).`);
+  s.status='COMPLETED';s.completed_at=now();save();render()};
+const H_CSV=['record_type','task','order','pmid','stratum','status','skip_reason','no_stats_confirmed','section_index','start','end','quote','kind','role','mention_id','verdict','anchored','retracted','created_at','retracted_at','opened_at','revealed_at','completed_at','notes','reviewer','packet_sha256'];
+function csvText(){const q=v=>{v=v==null?'':String(v);if(/^[=+\-@\t\r']/.test(v))v="'"+v;return /[",\n\r;\u2028\u2029\u0085\f]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};const rows=[H_CSV];
+  ITEMS.forEach(it=>{const s=S.papers['o'+it.order];if(!s)return;const base=r=>({task:it.task,order:it.order,pmid:it.pmid,stratum:it.stratum||'',status:s.status,skip_reason:s.skip_reason,opened_at:s.opened_at,revealed_at:s.revealed_at,completed_at:s.completed_at,reviewer:S.reviewer,packet_sha256:H.packet_sha256,...r});
+    const recs=[base({record_type:'PAPER',notes:s.notes,no_stats_confirmed:s.no_stats_confirmed?1:0})];
+    s.marks.forEach(m=>recs.push(base({record_type:'MARK',section_index:m.section_index,start:m.start,end:m.end,quote:m.quote,kind:m.kind,role:m.role,anchored:m.anchored?1:0,retracted:m.retracted?1:0,created_at:m.created_at,retracted_at:m.retracted_at})));
+    it.extractions.forEach(e=>{if(s.verdicts[e.mention_id]||s.roles[e.mention_id])recs.push(base({record_type:'VERDICT',section_index:e.section_index,start:e.start_in_normalized_section,end:e.end_in_normalized_section,quote:e.raw,kind:e.kind,mention_id:e.mention_id,verdict:s.verdicts[e.mention_id]||'',role:s.roles[e.mention_id]||''}))});
+    recs.forEach(r=>rows.push(H_CSV.map(h=>q(r[h]))))});
+  return rows.map(r=>r.join(',')).join('\r\n')+'\r\n'}
+function download(text,type,ext){const who=(S.reviewer||'').replace(/[^\p{L}\p{N}_-]/gu,'')||'recenzent',stamp=now().slice(0,16).replace(/[-:T]/g,'');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=`quantitative_gold_review_v02_${who}_${stamp}.${ext}`;a.click()}
+$('export').onclick=()=>{if(!S.reviewer&&!$('reviewer').value.trim())return alert('Wpisz inicjały recenzenta przed eksportem.');save();download(csvText(),'text/csv','csv');
+  if(readOnly)return;S.lastExport=now();if(storageOk)S.dirty=false;persist();render()};
+$('backup').onclick=()=>{save();download(JSON.stringify(S),'application/json','json');if(readOnly)return;S.lastExport=now();S.dirty=false;persist();render()};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f||readOnly)return;let x;
+  try{x=JSON.parse(await f.text())}catch(e){return alert('Nie udało się wczytać kopii: '+e.message)}
+  if(!x||x.packet!==H.packet_sha256)return alert('Ta kopia dotyczy innego pakietu.');if(!validState(x))return alert('Kopia jest niekompletna lub uszkodzona; nic nie zmieniono.');
+  if(!confirm('Zastąpić bieżący postęp zawartością kopii?'))return;const prev=S;S=x;
+  try{render();S.dirty=false;persist()}catch(e){S=prev;render();alert('Kopia nie daje się wyświetlić; przywrócono poprzedni stan. ('+e.message+')')}};
+// Another tab saving the same packet would silently overwrite this one: make this tab read-only instead.
+addEventListener('storage',ev=>{if(ev.key===KEY){readOnly=true;$('bannerInfo').className='banner info';$('bannerInfo').textContent='Ten pakiet zmieniono w innej karcie. Ta karta jest teraz tylko do odczytu; przeładuj stronę, aby kontynuować.';render()}});
+['beforeinput','paste','drop','cut'].forEach(t=>document.addEventListener(t,ev=>{if(textBox(ev.target))ev.preventDefault()},true));
+document.addEventListener('keydown',ev=>{if(textBox(ev.target)&&!ev.metaKey&&!ev.ctrlKey&&(ev.key.length===1||['Enter','Backspace','Delete','Tab'].includes(ev.key))){if(ev.key!=='Tab')ev.preventDefault()}},true);
+addEventListener('beforeunload',ev=>{if(S.dirty){ev.preventDefault();ev.returnValue=''}});
+if(!S.papers['o'+item().order])go(S.task,S.cur[S.task]);else render();
+</script></main></body></html>

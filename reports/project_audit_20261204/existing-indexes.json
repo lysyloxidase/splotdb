@@ -1,0 +1,16 @@
+[
+  {
+    "collection": "pubmed",
+    "documents": 327,
+    "index_fresh": true,
+    "top_score": 1.0,
+    "source_main_file_unchanged": true
+  },
+  {
+    "collection": "scifact",
+    "documents": 5183,
+    "index_fresh": true,
+    "top_score": 1.0,
+    "source_main_file_unchanged": true
+  }
+]

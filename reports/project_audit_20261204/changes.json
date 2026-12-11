@@ -1,0 +1,176 @@
+[
+  {
+    "path": ".github/workflows/tests.yml",
+    "new_file": true,
+    "before_sha256": null,
+    "after_sha256": "53e441e9915b716ad93c32d43b3ca185de256623926be794445199ee07f557e7"
+  },
+  {
+    "path": ".gitignore",
+    "new_file": false,
+    "before_sha256": "943d478535daaf2edd788cd2300b16023b4e59ea67beadfc51623179460ec6f0",
+    "after_sha256": "f9921d48c0c5d75b4fefef4dfbf4d2fa2d08c20f93ff9000fecddf34880dc40a"
+  },
+  {
+    "path": "README.md",
+    "new_file": false,
+    "before_sha256": "009269e003934686d0843084f815278b44b6127837d2fa0666db161d133d1c57",
+    "after_sha256": "83a3a6878071afa310379495e2e821c02d793430a942726f3d56ab87d1404a09"
+  },
+  {
+    "path": "benchmarks/benchmark_medcpt_speed.py",
+    "new_file": false,
+    "before_sha256": "e03506f34516228cb75519588b5af44abc52ffb170321bc13db3371397a6932d",
+    "after_sha256": "c7db42faf6504c7c83ac88588be10487fb25912ce374dddc07d70b0438edd614"
+  },
+  {
+    "path": "benchmarks/benchmark_scifact_candidate_pools.py",
+    "new_file": false,
+    "before_sha256": "6926e734f8630d87bc54ae987071801a2ea4d7d16cc2f41195a6445871d9fb5b",
+    "after_sha256": "c1c720f4c768bf527fde1b02f3fffb70b6992b55d65325a7efcefd64a9e3d7c7"
+  },
+  {
+    "path": "benchmarks/benchmark_scifact_end_to_end.py",
+    "new_file": false,
+    "before_sha256": "4e9343cb234cb5f8859216eaf69d53853a2b7ab337eb1462c83406164ac0dbd9",
+    "after_sha256": "40b5fdef1d73c0f9ed5ebcd7125603c8da14ce824900235b20de1097808d914a"
+  },
+  {
+    "path": "benchmarks/benchmark_scifact_medcpt_budget.py",
+    "new_file": false,
+    "before_sha256": "c14555ebd965e5e19a870981c6e03cf8512fcaf1fd6237dbde8a91bdd78d591b",
+    "after_sha256": "16155c474cedb1aac8a6952ed33f5d7f6b33db9ac63f3405d8aee58c02722c14"
+  },
+  {
+    "path": "benchmarks/benchmark_scifact_rerank.py",
+    "new_file": false,
+    "before_sha256": "bd1d818927f1cd5de7c8413087691325f4de477de84d2bb128512ed43b1942e6",
+    "after_sha256": "e23773b061c086fc0f978fc84506dde539040fb7b2b50ab726f4988cd58f3712"
+  },
+  {
+    "path": "benchmarks/scifact_stance_v03_common.py",
+    "new_file": false,
+    "before_sha256": "c591a6465a373c38dabc5062951def45441f4efb9d687bc2630bdeacde70cf74",
+    "after_sha256": "d2c1bb91da7c51cc484f3fadb73792525cf5b8c4b1e0c141b2330ffd0a946875"
+  },
+  {
+    "path": "pyproject.toml",
+    "new_file": false,
+    "before_sha256": "baf7de1d686493af0a043f5128aa70a9854379c26e497ae364d545b2e3c636e5",
+    "after_sha256": "fab50dc3b34d11298c507d8af8dc01b298683db7f78f16c7aebb28ca21344103"
+  },
+  {
+    "path": "splotdb/core.py",
+    "new_file": false,
+    "before_sha256": "9e7a925a8fd97a60c5ec40b06f9879cdce710949ab9e40a743250f1538e12934",
+    "after_sha256": "282815851e8ab9c6f1eb7e126f3673f9287e487e1683b30c91d8287e4ef43362"
+  },
+  {
+    "path": "splotdb/hnsw.py",
+    "new_file": false,
+    "before_sha256": "3ccdc5214f3b551b171662cda68c145a306ab7012fe9ec855605b25aa4b51c24",
+    "after_sha256": "9ab802103dc75958697e35ef05346ce9dc745bfe265e82a7e1beb5a78a293110"
+  },
+  {
+    "path": "splotdb/server.py",
+    "new_file": false,
+    "before_sha256": "434067500a7ad32d11d30141071eb17a0095da5673e7ce90e3591ed213a89189",
+    "after_sha256": "a5528ec0dcd4afcd07c5e7b61e70045cf619dee0236f6b1921881627289cd5e2"
+  },
+  {
+    "path": "splotdb_blind_evidence_audit_v02/benchmarks/summarize_healthver_blind_audit_v02.py",
+    "new_file": false,
+    "before_sha256": "f1e08d006dbad62fdf55db3d1f3c2760a9ef693426950df7cf92d40174e9d9a7",
+    "after_sha256": "b32c77194e64a84f09926f9827c59935f6c6568ecd944713d25f856c7d301959"
+  },
+  {
+    "path": "splotdb_blind_evidence_audit_v02/tests/test_healthver_blind_audit_v02.py",
+    "new_file": false,
+    "before_sha256": "0a6bfb75542dd8e59e9dbdd12f33a1b69f81c7acedc7d1cba16b96f238b87246",
+    "after_sha256": "2e61743c9a4a21567ac8deb542798b8bedad31c78d0274b7fa5ab992686543d3"
+  },
+  {
+    "path": "tests/test_core.py",
+    "new_file": false,
+    "before_sha256": "9a0a8ed1f1cb4ff30a271712dd6c02ebf41091cf6240df21b9e45bbf1dcf3370",
+    "after_sha256": "5e668207bde2b117bedcfb2b82a7e72d064ff265725a29ffeaf634c0cb3f47e3"
+  },
+  {
+    "path": "tests/test_hnsw_index.py",
+    "new_file": true,
+    "before_sha256": null,
+    "after_sha256": "4746bb560b25f1fc2128f9fcf8b67be2a968e4d2976dd437cc1aa84c90bf24a4"
+  },
+  {
+    "path": "tests/test_live_cli.py",
+    "new_file": true,
+    "before_sha256": null,
+    "after_sha256": "a02aee5435bcb1c453246272db6991f65931714d318e0a3dd7b8f9c497837cd3"
+  },
+  {
+    "path": "tests/test_scifact_stance_v03.py",
+    "new_file": false,
+    "before_sha256": "7030f769d276fa2d7bdf07a76235f6b8609e2e794efd788071e06c876fe7d6dd",
+    "after_sha256": "61a723371604c705ec7c7d6940c41117d6973fb1f9ffb95e7be9423bdb0e2913"
+  },
+  {
+    "path": "tests/test_server.py",
+    "new_file": false,
+    "before_sha256": "72c224f0590a31d2e2eaa896e31bfa9caaf1f341f076e383c7fa5eec902a01ae",
+    "after_sha256": "4233e7f0f688c2f21ae6c648e76bd16f99890f7ee02e217f6721f44a713082f0"
+  },
+  {
+    "path": "tests/test_splotdb_clinical_evidence_v02.py",
+    "new_file": false,
+    "before_sha256": "a0cce5e696a691e935dda85736902ae30fce53ed0ae3283584c2f63ce27a077f",
+    "after_sha256": "43cc855e20987c9ac52512424b05d277cf860a81b21622ac401c2038d391ccb2"
+  },
+  {
+    "path": "tests/test_splotdb_pubmed_pilot_v01.py",
+    "new_file": false,
+    "before_sha256": "99be4ac9cf3641ee820ca248166a4536b761840f85785868cdb5b3c135c9f1b4",
+    "after_sha256": "2d7df717340fdd18ef3fb09ec996fd0a0d5874643b667bc6d013e70b22860749"
+  },
+  {
+    "path": "tools/run_tests.py",
+    "new_file": true,
+    "before_sha256": null,
+    "after_sha256": "bcdc2b289e3ed6c51d633aaa26997cd5905d46483faf992f56a4dc11b43096d5"
+  },
+  {
+    "path": "tools/splotdb_clinical_evidence_v02.py",
+    "new_file": false,
+    "before_sha256": "6af827ef8b03fb41e77753b914985516083280891c1c2dd0ff1f84987580d09e",
+    "after_sha256": "9982a9406847f06ee6206bb8ea1cb02a30398977d1e31554cfb238f07d85a0f3"
+  },
+  {
+    "path": "tools/splotdb_live_clinical_v01.py",
+    "new_file": false,
+    "before_sha256": "eed086c1751388d6d948a44a00f48e27a2186a173f09c9891c767cda5771be4f",
+    "after_sha256": "53e9a6e2e2bc016b9e61dfd0229882491363f8abe28b8bba636e32f7769160e8"
+  },
+  {
+    "path": "tools/splotdb_live_clinical_v02.py",
+    "new_file": false,
+    "before_sha256": "67c1a200c2406a8d6ef2d8c5cbf83e9223cc56f5133548596646bcace5e76d92",
+    "after_sha256": "60b8d94ec143e21b37022093dff5c11fb2f16f76961d804368d00341b10369b9"
+  },
+  {
+    "path": "tools/splotdb_live_evidence_v01.py",
+    "new_file": false,
+    "before_sha256": "d3cd8a0c92635f6df15d4c672f5b6f01ecab63aa07a1a3906bda03abec2d1b90",
+    "after_sha256": "8db065168958e9d2e702f2c0cbf0434f2ec0ef47c4b2e35c530c3da39db081bd"
+  },
+  {
+    "path": "tools/splotdb_live_pubmed_v01.py",
+    "new_file": false,
+    "before_sha256": "e9cd3f428dca6a3042968d08b3628135337b0ce93233f8302461817801840d90",
+    "after_sha256": "75012522281447fd595d00a3347c0e03d759738a00795b8914d5c0e8aa1ec685"
+  },
+  {
+    "path": "tools/splotdb_pubmed_ingest_v01.py",
+    "new_file": false,
+    "before_sha256": "f586bd04c4f9322576dc3cc3316094acadccc71ed397b83287b12c75075cdece",
+    "after_sha256": "7b90c760a568b29eebd94709f82000643c81c1a975aca9403ef2416a4c98a155"
+  }
+]

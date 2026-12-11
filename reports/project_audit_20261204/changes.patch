@@ -1,0 +1,1317 @@
+--- /dev/null
++++ b/.github/workflows/tests.yml
+@@ -0,0 +1,20 @@
++name: Offline tests
++
++on: [push, pull_request]
++
++permissions:
++  contents: read
++
++jobs:
++  tests:
++    runs-on: ubuntu-latest
++    strategy:
++      matrix:
++        python: ['3.10', '3.14']
++    steps:
++      - uses: actions/checkout@v4
++      - uses: actions/setup-python@v5
++        with:
++          python-version: ${{ matrix.python }}
++      - run: python -m pip install .
++      - run: python tools/run_tests.py
+--- a/.gitignore
++++ b/.gitignore
+@@ -9,3 +9,7 @@
+ .venv/
+ dist/
+ *.egg-info/
++.DS_Store
++build/
++.pytest_cache/
++.ruff_cache/
+--- a/README.md
++++ b/README.md
+@@ -1,11 +1,124 @@
+-# SplotDB Clinical Evidence v0.2
++# SplotDB
+ 
+-See `README_CLINICAL_EVIDENCE_v02.md` for exact installation, offline audit, and local API instructions.
++Lokalny prototyp badawczy: SQLite, wyszukiwanie wektorowe (dokładne i HNSW),
++BM25, relacje między dokumentami oraz narzędzia analizy abstraktów PubMed.
++Wersja biblioteki: 0.3.0. Wersje narzędzi Clinical Evidence, PICO i benchmarków
++są niezależne od wersji biblioteki.
+ 
+-Contents:
+-- `tools/splotdb_clinical_evidence_v02.py` — offline source-study and outcome audit
+-- `tools/splotdb_live_clinical_v02.py` — local read-only PubMed Live Evidence server (port 8768)
+-- `tools/splotdb_live_clinical_v02.html` — web interface
+-- `tests/test_splotdb_clinical_evidence_v02.py` — 22 offline regression tests
++## Instalacja
+ 
+-Requires v0.1 files already present in the SplotDB project. **Does not overwrite existing v0.1 tools.**
++Wymagany jest **Python 3.10 lub nowszy** z SQLite obsługującym FTS5.
++Sprawdź `python3 --version`; systemowy Python na macOS może być starszy.
++Jeżeli masz już środowisko projektu, aktywuj je przez `source .venv/bin/activate`.
++W nowym środowisku wykonaj poniższe polecenia z katalogu projektu, używając
++obsługiwanej wersji interpretera:
++
++```bash
++python3 -m venv .venv
++source .venv/bin/activate
++python -m pip install -e .
++python tools/run_tests.py
++```
++
++Rdzeń i testy offline nie wymagają modeli ani dodatkowych pakietów wykonawczych.
++Opcjonalnie:
++
++```bash
++python -m pip install -e '.[fast]'        # przyspieszenie HNSW przez NumPy
++python -m pip install -e '.[ml]'          # embeddingi i modele NLI/MedCPT
++python -m pip install -e '.[ml,compare]'  # dodatkowo Chroma i Qdrant
++```
++
++Polecenie testowe obejmuje `tests/` i osobny zestaw audytu zaślepionego.
++Testy korzystają z lokalnych plików źródłowych/fixture; nie pobierają modeli ani danych.
++Narzędzia w `tools/`, benchmarki i dane uruchamia się z kopii projektu;
++pakiet wheel zawiera bibliotekę `splotdb` i jej serwer.
++
++## Biblioteka i API
++
++```python
++from splotdb import SplotDB, hash_embed
++
++with SplotDB("example.db") as db:
++    db.create_collection("papers", dimensions=128)
++    db.upsert("papers", "1", "Cell metabolism", hash_embed("Cell metabolism"),
++              {"source": "example"})
++    db.build_hnsw("papers")
++    hits = db.search_hybrid("papers", hash_embed("cell"), "cell", limit=5,
++                            min_keyword_results=1)
++    print(hits)
++```
++
++`hash_embed` to deterministyczna reprezentacja słów do demonstracji.
++Wyszukiwanie semantyczne wymaga embeddingów z modelu. Po zmianie dokumentów
++przez `upsert` lub `delete` trzeba przebudować HNSW. `update_metadata` zastępuje
++same metadane, zachowując wektor i aktualność indeksu. Filtr `{ "field": null }`
++w API pasuje do jawnego `null`, a nie do dokumentów bez tego pola.
++
++```bash
++python -m splotdb.server --db example.db --port 8765
++# Po instalacji działa również: splotdb-server --db example.db
++```
++
++Podstawowe endpointy: `GET /health`, `/collections`, `/documents`, `/stats`,
++`/neighbors`, `/indexes/hnsw`; `POST /collections`, `/documents`, `/links`,
++`/indexes/hnsw`, `/search`, `/search/approx`, `/search/keyword`, `/search/hybrid`;
++`DELETE /documents`. Żądania POST/DELETE wymagają `Content-Type: application/json`.
++Limit treści wynosi 2 MiB. API odrzuca obce nagłówki Origin; bez tokenu wymaga
++lokalnego Host. Przy nasłuchiwaniu poza localhost wymagany jest `--token` oraz
++nagłówek `Authorization: Bearer TOKEN`. To serwer deweloperski bez TLS.
++
++Wyszukiwanie dokładne skanuje kolekcję, ale zatrzymuje tylko top-k wyników.
++Filtry metadanych w ANN korzystają z wyszukiwania dokładnego. HNSW jest
++przybliżony i przechowuje graf oraz wektory w pamięci. Wyniki BM25 używają
++statystyk wspólnej tabeli FTS dla kolekcji. Wyniki fuzji nie są prawdopodobieństwami.
++
++## PubMed i analiza dowodów
++
++```bash
++python tools/splotdb_pubmed_ingest_v01.py inspect
++python tools/splotdb_clinical_evidence_v02.py \
++  --papers data/pubmed_pilot/papers.jsonl --output runs/clinical_new_audit
++python tools/splotdb_live_clinical_v02.py --prepare-only
++python tools/splotdb_live_clinical_v02.py --serve --device auto
++```
++
++Interfejs Clinical Evidence: `http://127.0.0.1:8768`.
++Tryb live wymaga lokalnej bazy PubMed z aktualnym HNSW i checkpointów wskazanych
++przez `--detector` oraz `--stance`. `--prepare-only` sprawdza pliki i indeks;
++nie potwierdza możliwości załadowania wag. Pierwsze uruchomienie modeli może
++wymagać pobrania ich plików. Serwer analizuje kopię SQLite; katalog wyjściowy
++audytu musi być nowy.
++
++Indeksowanie aktualizuje również zmienione metadane w JSONL przy identycznym
++tytule i abstrakcie, bez ponownego liczenia embeddingów. `fetch` nadal dodaje
++nowe PMID; ponowne pobranie nie zastępuje automatycznie istniejących rekordów.
++
++| Obszar | Dokumentacja |
++| --- | --- |
++| Pobieranie i indeks PubMed | [PubMed pilot](README_PUBMED_PILOT.md) |
++| Typ badania i wynik abstraktu | [Clinical Evidence v0.2](README_CLINICAL_EVIDENCE_v02.md) |
++| Ekstrakcja liczb | [Quantitative Evidence v0.2](README_QUANTITATIVE_EVIDENCE_v02.md) |
++| Łączenie statystyk | [Outcome Linking](README_OUTCOME_LINKING_v01.md) |
++| Przegląd PICO | [PICO Review](README_PICO_REVIEW_v01.md) |
++| Odzyskiwanie dodatkowych estymat | [Effect Recovery](README_EFFECT_RECOVERY_v01.md) |
++| Ewaluacja i pochodzenie etykiet | [Evidence Evaluation](README_evidence_evaluation_v03.md) |
++| Audyt zaślepiony | [Blind Audit](splotdb_blind_evidence_audit_v02/README_splotdb_blind_audit_v02.md) |
++
++Starsze instrukcje rozpakowywania ZIP opisują historyczne aktualizacje.
++W kompletnej kopii projektu nie trzeba ponownie rozpakowywać tych paczek.
++
++## Ograniczenia i utrzymanie
++
++Predykcje modeli i reguły ekstrakcji nie ustanawiają prawdy klinicznej.
++`NOT_ANNOTATED`, `UNCERTAIN` i `INSUFFICIENT_EVIDENCE` mają różne znaczenia;
++nie należy utożsamiać braku etykiety z negatywnym wynikiem. SciFact/HealthVer
++były wielokrotnie analizowane; historyczne metryki mają charakter eksploracyjny.
++Potrzebne są osobne, niezależne dane do oceny jakości i kalibracji.
++
++Kod produkcyjny, skrypty eksperymentalne i historyczne artefakty pozostają
++oddzielnymi częściami tego prototypu. `runs/` zawiera bazy i checkpointy,
++`data/` korpusy, `reports/` wyniki analiz. Nie usuwaj ich podczas aktualizacji.
++Po zmianie kodu działający serwer trzeba ponownie uruchomić.
++
++Audyt techniczny i lista poprawek: [raport z 2026-12-04](reports/project_audit_20261204/audit.txt).
+--- a/benchmarks/benchmark_medcpt_speed.py
++++ b/benchmarks/benchmark_medcpt_speed.py
+@@ -19,6 +19,7 @@
+ import math
+ import random
+ import sqlite3
++from contextlib import closing
+ import statistics
+ import time
+ from collections import defaultdict
+@@ -55,8 +56,8 @@
+     matches = []
+     for path in RUNS.glob('**/splot.db'):
+         try:
+-            uri = 'file:' + path.resolve().as_posix() + '?mode=ro'
+-            with sqlite3.connect(uri, uri=True) as conn:
++            uri = path.resolve().as_uri() + '?mode=ro'
++            with closing(sqlite3.connect(uri, uri=True)) as conn:
+                 count = conn.execute(
+                     'SELECT COUNT(*) FROM documents WHERE collection=?', (COLLECTION,)
+                 ).fetchone()[0]
+--- a/benchmarks/benchmark_scifact_candidate_pools.py
++++ b/benchmarks/benchmark_scifact_candidate_pools.py
+@@ -15,6 +15,7 @@
+ import math
+ import statistics
+ import sqlite3
++from contextlib import closing
+ import time
+ from collections import defaultdict
+ from datetime import datetime, timezone
+@@ -43,8 +44,8 @@
+     matches = []
+     for path in RUNS.glob('**/splot.db'):
+         try:
+-            uri = f'file:{path.resolve().as_posix()}?mode=ro'
+-            with sqlite3.connect(uri, uri=True, timeout=2) as conn:
++            uri = path.resolve().as_uri() + '?mode=ro'
++            with closing(sqlite3.connect(uri, uri=True, timeout=2)) as conn:
+                 for name, count in conn.execute(
+                     'SELECT collection, COUNT(*) FROM documents GROUP BY collection'
+                 ):
+--- a/benchmarks/benchmark_scifact_end_to_end.py
++++ b/benchmarks/benchmark_scifact_end_to_end.py
+@@ -120,8 +120,9 @@
+     source=Path(source)
+     if not source.is_file():
+         raise FileNotFoundError(source)
+-    uri='file:'+source.resolve().as_posix()+'?mode=ro'
+-    with sqlite3.connect(uri,uri=True) as src, sqlite3.connect(target) as dst:
++    from contextlib import closing
++    uri=Path(source).resolve().as_uri()+'?mode=ro'
++    with closing(sqlite3.connect(uri,uri=True)) as src, closing(sqlite3.connect(target)) as dst:
+         src.backup(dst)
+         row=dst.execute('SELECT count(*) FROM documents WHERE collection=?',(COLLECTION,)).fetchone()
+         if not row or row[0]!=5183:
+--- a/benchmarks/benchmark_scifact_medcpt_budget.py
++++ b/benchmarks/benchmark_scifact_medcpt_budget.py
+@@ -19,6 +19,7 @@
+ import math
+ import random
+ import sqlite3
++from contextlib import closing
+ import statistics
+ import time
+ from collections import defaultdict
+@@ -55,8 +56,8 @@
+     matches = []
+     for p in RUNS.glob("**/splot.db"):
+         try:
+-            uri = "file:" + p.resolve().as_posix() + "?mode=ro"
+-            with sqlite3.connect(uri, uri=True) as c:
++            uri = p.resolve().as_uri() + "?mode=ro"
++            with closing(sqlite3.connect(uri, uri=True)) as c:
+                 count = c.execute(
+                     "SELECT COUNT(*) FROM documents WHERE collection=?", (COLLECTION,)
+                 ).fetchone()[0]
+--- a/benchmarks/benchmark_scifact_rerank.py
++++ b/benchmarks/benchmark_scifact_rerank.py
+@@ -16,6 +16,7 @@
+ import math
+ import random
+ import sqlite3
++from contextlib import closing
+ import statistics
+ import time
+ from collections import defaultdict
+@@ -53,8 +54,8 @@
+     for p in RUNS.glob("**/splot.db"):
+         try:
+             # Inspect databases read-only without modifying their state.
+-            uri = "file:" + p.resolve().as_posix() + "?mode=ro"
+-            with sqlite3.connect(uri, uri=True) as conn:
++            uri = p.resolve().as_uri() + "?mode=ro"
++            with closing(sqlite3.connect(uri, uri=True)) as conn:
+                 for coll, count in conn.execute(
+                     "SELECT collection, COUNT(*) FROM documents GROUP BY collection"
+                 ):
+--- a/benchmarks/scifact_stance_v03_common.py
++++ b/benchmarks/scifact_stance_v03_common.py
+@@ -2,6 +2,7 @@
+ from __future__ import annotations
+ import csv
+ import json
++import math
+ import random
+ from collections import Counter
+ from pathlib import Path
+@@ -166,12 +167,24 @@
+ 
+     INSUFFICIENT is local lack of *detected* annotated evidence, not global scientific truth.
+     """
++    values = (p_evidence, p_refute, p_support, threshold, gate)
++    if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 1 for v in values):
++        raise ValueError('Probabilities and thresholds must be finite values in [0,1]')
++    if not math.isclose(p_refute + p_support, 1.0, abs_tol=1e-5):
++        raise ValueError('Conditional stance probabilities must sum to one')
+     if p_evidence < gate: return 'INSUFFICIENT_EVIDENCE'
+     if max(p_refute,p_support)<threshold: return 'UNCERTAIN'
+     return 'REFUTE' if p_refute>p_support else 'SUPPORT'
+ 
+ 
+ def eval_e2e(rows,predicted,all_annotated_claim_ids):
++    if len(rows) != len(predicted):
++        raise ValueError('Rows and predictions must have matching counts')
++    gold_labels = {'SUPPORT', 'REFUTE', 'INSUFFICIENT_EVIDENCE', 'UNJUDGED'}
++    if any(row['gold'] not in gold_labels for row in rows):
++        raise ValueError('Invalid gold label')
++    if any(p not in (gold_labels - {'UNJUDGED'}) | {'UNCERTAIN'} for p in predicted):
++        raise ValueError('Invalid prediction label')
+     judged=[(row,p) for row,p in zip(rows,predicted) if row['gold'] in ('SUPPORT','REFUTE','INSUFFICIENT_EVIDENCE')]
+     j=len(judged)
+     predicted_support=sum(p=='SUPPORT' for row,p in judged)
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -10,5 +10,13 @@
+ requires-python = ">=3.10"
+ authors = [{name = "SplotDB prototype"}]
+ 
++[project.optional-dependencies]
++fast = ["numpy"]
++ml = ["numpy", "torch", "transformers", "sentence-transformers"]
++compare = ["chromadb", "qdrant-client"]
++
++[project.scripts]
++splotdb-server = "splotdb.server:main"
++
+ [tool.setuptools.packages.find]
+-include = ["splotdb*"]
++include = ["splotdb", "splotdb.*"]
+--- a/splotdb/core.py
++++ b/splotdb/core.py
+@@ -3,6 +3,7 @@
+ from __future__ import annotations
+ 
+ import hashlib
++import heapq
+ import json
+ import math
+ from pathlib import Path
+@@ -38,6 +39,11 @@
+         return json.dumps(dict(value), ensure_ascii=False, allow_nan=False, sort_keys=True)
+     except (ValueError, TypeError) as exc:
+         raise ValueError("Metadata must be JSON serializable and contain finite numbers") from exc
++
++
++def _matches_metadata(metadata: Mapping[str, Any], where: Mapping[str, Any] | None) -> bool:
++    # An absent field is distinct from an explicitly stored JSON null.
++    return where is None or all(key in metadata and metadata[key] == value for key, value in where.items())
+ 
+ 
+ def _unit_embedding(embedding: Iterable[float], dimensions: int) -> bytes:
+@@ -248,6 +254,22 @@
+         self._hnsw_cache.pop(collection, None)
+         return {"collection": collection, "id": doc_id}
+ 
++    def update_metadata(
++        self, collection: str, doc_id: str, metadata: Mapping[str, Any] | None,
++    ) -> dict[str, str]:
++        """Replace metadata without changing the vector or invalidating HNSW."""
++        self.dimensions(collection)
++        doc_id = _identifier(doc_id, "Document ID")
++        encoded = _metadata(metadata)
++        with self._conn:
++            cursor = self._conn.execute(
++                "UPDATE documents SET metadata=?, updated_at=CURRENT_TIMESTAMP WHERE collection=? AND id=?",
++                (encoded, collection, doc_id),
++            )
++            if not cursor.rowcount:
++                raise KeyError(f"Unknown document: {doc_id}")
++        return {"collection": collection, "id": doc_id}
++
+     def get(self, collection: str, doc_id: str, include_embedding: bool = False) -> dict[str, Any]:
+         dimensions = self.dimensions(collection)
+         row = self._conn.execute(
+@@ -290,25 +312,29 @@
+         query = _unpack(_unit_embedding(embedding, dimensions), dimensions)
+         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 1000:
+             raise ValueError("Limit must be an integer from 1 to 1000")
+-        if not isinstance(min_score, (int, float)) or not math.isfinite(min_score) or not -1 <= min_score <= 1:
++        if isinstance(min_score, bool) or not isinstance(min_score, (int, float)) or not -1 <= min_score <= 1:
+             raise ValueError("min_score must be finite and between -1 and 1")
+         if where is not None:
+             _metadata(where)
+ 
+-        results = []
+         rows = self._conn.execute(
+             "SELECT id, text, metadata, vector FROM documents WHERE collection = ?", (collection,)
+         )
+-        for row in rows:
+-            metadata = json.loads(row["metadata"])
+-            if where and any(metadata.get(key) != value for key, value in where.items()):
+-                continue
+-            stored = _unpack(row["vector"], dimensions)
+-            score = max(-1.0, min(1.0, math.fsum(a * b for a, b in zip(query, stored))))
+-            if score >= min_score:
+-                results.append({"id": row["id"], "text": row["text"], "metadata": metadata, "score": round(score, 6)})
+-        results.sort(key=lambda item: (-item["score"], item["id"]))
+-        return results[:limit]
++        def candidates():
++            for row in rows:
++                metadata = json.loads(row["metadata"])
++                if not _matches_metadata(metadata, where):
++                    continue
++                stored = _unpack(row["vector"], dimensions)
++                score = max(-1.0, min(1.0, math.fsum(a * b for a, b in zip(query, stored))))
++                if score >= min_score:
++                    yield {"id": row["id"], "text": row["text"], "metadata": metadata, "score": score}
++
++        # Retain only the requested top-k and rank before display rounding.
++        results = heapq.nsmallest(limit, candidates(), key=lambda item: (-item["score"], item["id"]))
++        for item in results:
++            item["score"] = round(item["score"], 6)
++        return results
+ 
+     def _revision(self, collection: str) -> int:
+         row = self._conn.execute("SELECT revision FROM collections WHERE name = ?", (_collection_name(collection),)).fetchone()
+@@ -401,7 +427,7 @@
+         results = []
+         for score, doc_id in ranked:
+             document = self.get(collection, doc_id)
+-            if where and any(document["metadata"].get(key) != value for key, value in where.items()):
++            if not _matches_metadata(document["metadata"], where):
+                 continue
+             results.append({"id": doc_id, "text": document["text"],
+                             "metadata": document["metadata"], "score": round(max(-1.0, min(1.0, score)), 6)})
+@@ -430,7 +456,7 @@
+             """SELECT d.id, d.text, d.metadata, bm25(documents_fts) AS relevance
+                FROM documents_fts JOIN documents AS d ON d.rowid=documents_fts.rowid
+                WHERE documents_fts MATCH ? AND d.collection=?
+-               ORDER BY relevance ASC"""
++               ORDER BY relevance ASC, d.id ASC"""
+         )
+         # A fixed global LIMIT before filtering could hide a rare study/cohort.
+         params: tuple[Any, ...] = (match, collection)
+@@ -441,7 +467,7 @@
+         results = []
+         for row in rows:
+             metadata = json.loads(row["metadata"])
+-            if where and any(metadata.get(key) != value for key, value in where.items()):
++            if not _matches_metadata(metadata, where):
+                 continue
+             results.append({"id": row["id"], "text": row["text"], "metadata": metadata,
+                             "lexical_score": round(-float(row["relevance"]), 6)})
+@@ -474,10 +500,12 @@
+             raise ValueError("Limit must be an integer from 1 to 100")
+         if not isinstance(query_text, str):
+             raise ValueError("query_text must be a string")
+-        if not isinstance(vector_weight, (int, float)) or not 0 <= vector_weight <= 1:
++        if isinstance(vector_weight, bool) or not isinstance(vector_weight, (int, float)) or not 0 <= vector_weight <= 1:
+             raise ValueError("vector_weight must be between 0 and 1")
+-        if not isinstance(graph_weight, (int, float)) or not 0 <= graph_weight <= 1:
++        if isinstance(graph_weight, bool) or not isinstance(graph_weight, (int, float)) or not 0 <= graph_weight <= 1:
+             raise ValueError("graph_weight must be between 0 and 1")
++        if not isinstance(expand_graph, bool):
++            raise ValueError("expand_graph must be a boolean")
+         if (isinstance(min_keyword_results, bool) or not isinstance(min_keyword_results, int)
+                 or not 0 <= min_keyword_results <= limit):
+             raise ValueError("min_keyword_results must be an integer between 0 and limit")
+@@ -523,7 +551,7 @@
+                     document = combined.get(related_id)
+                     if document is None:
+                         document = self.get(collection, related_id)
+-                    if where and any(document["metadata"].get(key) != value for key, value in where.items()):
++                    if not _matches_metadata(document["metadata"], where):
+                         continue
+                     seed["evidence_links"].append({
+                         "id": related_id, "relation": edge["relation"],
+--- a/splotdb/hnsw.py
++++ b/splotdb/hnsw.py
+@@ -29,6 +29,8 @@
+             raise ValueError("m must be an integer between 4 and 64")
+         if isinstance(ef_construction, bool) or not isinstance(ef_construction, int) or not m <= ef_construction <= 1000:
+             raise ValueError("ef_construction must be an integer between m and 1000")
++        if isinstance(seed, bool) or not isinstance(seed, int):
++            raise ValueError("seed must be an integer")
+         self.m = m
+         self.ef_construction = ef_construction
+         self.seed = seed
+@@ -56,6 +58,22 @@
+ 
+     def _random_level(self) -> int:
+         return min(12, int(-math.log(max(self._rng.random(), 1e-15)) / math.log(self.m)))
++
++    def _validate_vector(self, vector) -> tuple[float, ...]:
++        try:
++            if isinstance(vector, (str, bytes, dict)):
++                raise ValueError
++            values = tuple(vector)
++            if not values or any(isinstance(v, (str, bytes, bool)) for v in values):
++                raise ValueError
++            values = tuple(float(v) for v in values)
++            if not all(math.isfinite(v) for v in values) or not any(values):
++                raise ValueError
++            if self.vectors and len(values) != len(next(iter(self.vectors.values()))):
++                raise ValueError
++        except (TypeError, ValueError, OverflowError) as exc:
++            raise ValueError('Expected a finite nonzero vector with matching dimensions') from exc
++        return values
+ 
+     def _layer_search(
+         self, query: tuple[float, ...], entrypoints: list[str], ef: int, level: int
+@@ -96,8 +114,11 @@
+         return sorted(best, key=lambda pair: (-pair[0], pair[1]))
+ 
+     def add(self, doc_id: str, vector: tuple[float, ...]) -> None:
++        if not isinstance(doc_id, str) or not doc_id:
++            raise ValueError('Index ID must be a non-empty string')
+         if doc_id in self.vectors:
+             raise ValueError(f"Duplicate index ID: {doc_id}")
++        vector = self._validate_vector(vector)
+         level = self._random_level()
+         self.vectors[doc_id] = vector
+         if self._fast_vectors is not None:
+@@ -138,6 +159,7 @@
+             raise ValueError("k must be positive")
+         if isinstance(ef_search, bool) or not isinstance(ef_search, int) or ef_search < 1:
+             raise ValueError("ef_search must be positive")
++        query = self._validate_vector(query)
+         if self.entrypoint is None:
+             return []
+         entry = self.entrypoint
+@@ -170,6 +192,24 @@
+         index.max_level = int(data["max_level"])
+         if set(index.levels) != set(vectors):
+             raise ValueError("Index graph does not match stored vectors")
++        if not vectors:
++            if index.entrypoint is not None or index.max_level != -1 or index.edges:
++                raise ValueError('Invalid empty HNSW graph')
++        else:
++            if (index.entrypoint not in vectors or
++                    any(level < 0 or level > 12 for level in index.levels.values()) or
++                    index.max_level != max(index.levels.values()) or
++                    index.levels[index.entrypoint] != index.max_level or
++                    set(index.edges) != set(range(index.max_level + 1))):
++                raise ValueError('Invalid HNSW entrypoint or levels')
++            for level, adjacency in index.edges.items():
++                expected = {node for node, height in index.levels.items() if height >= level}
++                if set(adjacency) != expected:
++                    raise ValueError('Invalid HNSW layer nodes')
++                for node, neighbors in adjacency.items():
++                    if (len(neighbors) != len(set(neighbors)) or node in neighbors or
++                            any(neighbor not in expected for neighbor in neighbors)):
++                        raise ValueError('Invalid HNSW edge')
+         if index._fast_vectors is not None:
+             index._fast_vectors = {
+                 doc_id: _np.asarray(vector, dtype=_np.float64)
+--- a/splotdb/server.py
++++ b/splotdb/server.py
+@@ -27,6 +27,10 @@
+     class Handler(BaseHTTPRequestHandler):
+         server_version = "SplotDB/0.3"
+ 
++        def setup(self) -> None:
++            super().setup()
++            self.connection.settimeout(15)
++
+         @classmethod
+         def close_database(cls) -> None:
+             with database_lock:
+@@ -38,13 +42,28 @@
+             self.send_header("Content-Type", "application/json; charset=utf-8")
+             self.send_header("Content-Length", str(len(encoded)))
+             self.send_header("Cache-Control", "no-store")
++            self.send_header("X-Content-Type-Options", "nosniff")
+             self.end_headers()
+             self.wfile.write(encoded)
+ 
+         def _allowed(self) -> bool:
+             supplied = self.headers.get("Authorization", "")
+-            if token is not None and not secrets.compare_digest(supplied, f"Bearer {token}"):
++            if token is not None and not secrets.compare_digest(supplied.encode("utf-8"), f"Bearer {token}".encode("utf-8")):
+                 self._send(401, {"error": "Unauthorized"})
++                return False
++            host = self.headers.get("Host", "")
++            try:
++                hostname = urlsplit("//" + host).hostname
++            except ValueError:
++                self._send(400, {"error": "Invalid Host header"})
++                return False
++            # Local unauthenticated API must not be reachable via DNS rebinding.
++            if token is None and hostname not in ("127.0.0.1", "localhost", "::1"):
++                self._send(403, {"error": "Local requests only"})
++                return False
++            origin = self.headers.get("Origin")
++            if origin is not None and origin != f"http://{host}":
++                self._send(403, {"error": "Cross-origin requests are not allowed"})
+                 return False
+             return True
+ 
+@@ -56,7 +75,12 @@
+             if not 0 < length <= MAX_REQUEST_BYTES:
+                 raise ValueError("JSON body must be between 1 byte and 2 MiB")
+             try:
+-                value = json.loads(self.rfile.read(length))
++                raw = self.rfile.read(length)
++                if len(raw) != length:
++                    raise ValueError("Incomplete JSON body")
++                def reject_constant(value):
++                    raise ValueError(f"Invalid JSON constant: {value}")
++                value = json.loads(raw, parse_constant=reject_constant)
+             except (ValueError, UnicodeError) as exc:
+                 raise ValueError("Invalid JSON body") from exc
+             if not isinstance(value, dict):
+@@ -66,7 +90,11 @@
+         def _handle(self, method: str) -> None:
+             if not self._allowed():
+                 return
+-            target = urlsplit(self.path)
++            try:
++                target = urlsplit(self.path)
++            except ValueError:
++                self._send(400, {"error": "Invalid request target"})
++                return
+             route = target.path
+             query = {key: values[0] for key, values in parse_qs(target.query).items()}
+             if method == "GET" and route == "/health":
+@@ -74,6 +102,12 @@
+                 return
+ 
+             try:
++                if method in ("POST", "DELETE"):
++                    if self.headers.get_content_type() != "application/json":
++                        self._send(415, {"error": "Required application/json"})
++                        return
++                    if self.headers.get("Transfer-Encoding"):
++                        raise ValueError("Transfer-Encoding is not supported")
+                 body = self._read_json() if method in ("POST", "DELETE") else {}
+                 with database_lock:
+                     db = database
+@@ -101,7 +135,7 @@
+                         result = db.search_hybrid(body["collection"], body["embedding"], body["query_text"],
+                                                   body.get("limit", 5), body.get("where"), body.get("vector_weight", 0.7),
+                                                   body.get("graph_weight", 0.0), body.get("expand_graph", True),
+-                                                  body.get("ef_search", 64))
++                                                  body.get("ef_search", 64), body.get("min_keyword_results", 0))
+                     elif method == "POST" and route == "/indexes/hnsw":
+                         result = db.build_hnsw(body["collection"], body.get("m", 16), body.get("ef_construction", 100), body.get("seed", 42))
+                     elif method == "POST" and route == "/links":
+@@ -115,6 +149,8 @@
+             except KeyError as exc:
+                 # Missing JSON/query parameter or missing collection/document.
+                 self._send(404 if "Unknown" in str(exc) else 400, {"error": str(exc)})
++            except TimeoutError:
++                self._send(408, {"error": "Request body timed out"})
+             except (ValueError, TypeError, sqlite3.IntegrityError) as exc:
+                 self._send(400, {"error": str(exc)})
+             except (LookupError, RuntimeError) as exc:
+--- a/splotdb_blind_evidence_audit_v02/benchmarks/summarize_healthver_blind_audit_v02.py
++++ b/splotdb_blind_evidence_audit_v02/benchmarks/summarize_healthver_blind_audit_v02.py
+@@ -18,8 +18,8 @@
+         return list(csv.DictReader(f))
+ 
+ 
+-def csv_write(path, fields, rows):
+-    with open(path, 'w', encoding='utf-8', newline='') as f:
++def csv_write(path, fields, rows, *, exclusive=False):
++    with open(path, 'x' if exclusive else 'w', encoding='utf-8', newline='') as f:
+         w=csv.DictWriter(f,fieldnames=fields,extrasaction='ignore')
+         w.writeheader();w.writerows(rows)
+ 
+@@ -44,7 +44,7 @@
+     observed=sum(a==b for a,b in values)/total
+     ac=Counter(a for a,b in values);bc=Counter(b for a,b in values)
+     expected=sum(ac[x]*bc[x] for x in LABELS)/(total**2)
+-    return (observed-expected)/(1-expected) if expected < 1 else (1.0 if observed==1 else None)
++    return (observed-expected)/(1-expected) if expected < 1 else None
+ 
+ 
+ def summarize_blind(blind,r1,r2):
+@@ -92,8 +92,13 @@
+     combined,report=summarize_blind(blind,r1,r2)
+     csv_write(root/'reviewer_agreement.csv', list(combined[0]),combined)
+     need=[r for r in combined if r['status']=='DISAGREE']
+-    csv_write(root/'adjudication_template.csv', ['case_id','reviewer1_label','reviewer2_label','final_label','adjudicator_notes','claim','title','abstract'],
+-              [dict(r,final_label='',adjudicator_notes='') for r in need])
++    # This file may already contain the adjudicator's work, including when it
++    # is also supplied via --adjudication. Never erase it on a second run.
++    try:
++        csv_write(root/'adjudication_template.csv', ['case_id','reviewer1_label','reviewer2_label','final_label','adjudicator_notes','claim','title','abstract'],
++                  [dict(r,final_label='',adjudicator_notes='') for r in need], exclusive=True)
++    except FileExistsError:
++        print('Preserving existing adjudication template:', root/'adjudication_template.csv')
+     (root/'agreement_summary.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
+     print('Blind reviewer agreement:',json.dumps(report,ensure_ascii=False))
+     print('Disagreements to adjudicate:',root/'adjudication_template.csv')
+@@ -119,7 +124,7 @@
+     if len(final)!=len(blind):raise AssertionError('Missing final labels')
+     private=csv_read(root/'case_map_PRIVATE.csv')
+     lookup={r['case_id']:r for r in private}
+-    if set(lookup)!=cases:raise ValueError('PRIVATE mapping does not match blind cases')
++    if len(lookup)!=len(private) or set(lookup)!=cases:raise ValueError('PRIVATE mapping does not match blind cases or has duplicate IDs')
+     scored=[]
+     for c in blind:
+         row=lookup[c['case_id']];lab=final[c['case_id']]
+--- a/splotdb_blind_evidence_audit_v02/tests/test_healthver_blind_audit_v02.py
++++ b/splotdb_blind_evidence_audit_v02/tests/test_healthver_blind_audit_v02.py
+@@ -1,9 +1,13 @@
+ import unittest
++from contextlib import redirect_stdout
++import io
++import tempfile
++from unittest.mock import patch
+ import sys
+ from pathlib import Path
+ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'benchmarks'))
+ from build_healthver_blind_audit_v02 import sample_cases, validate, make_html
+-from summarize_healthver_blind_audit_v02 import summarize_blind, cohen_kappa, metrics
++from summarize_healthver_blind_audit_v02 import summarize_blind, cohen_kappa, metrics, main as summarize_main
+ 
+ class BlindAuditTests(unittest.TestCase):
+     def fixture(self):
+@@ -48,6 +52,26 @@
+         self.assertEqual(len(rows),2)
+     def test_kappa(self):
+         self.assertEqual(cohen_kappa([('REFUTE','REFUTE'),('SUPPORT','SUPPORT')]),1.0)
++    def test_kappa_undefined_when_all_labels_are_the_same(self):
++        self.assertIsNone(cohen_kappa([('SUPPORT', 'SUPPORT')] * 3))
++    def test_reveal_preserves_completed_adjudication_template(self):
++        with tempfile.TemporaryDirectory() as td:
++            root = Path(td)
++            (root/'blind_pairs.csv').write_text('case_id,claim,title,abstract\nC1,claim,title,abstract\n')
++            (root/'reviewer1.csv').write_text('case_id,label\nC1,SUPPORT\n')
++            (root/'reviewer2.csv').write_text('case_id,label\nC1,REFUTE\n')
++            (root/'case_map_PRIVATE.csv').write_text(
++                'case_id,gold,source_label_provenance,old_selected,new_selected,new_uncertain\n'
++                'C1,SUPPORT,EXPLICIT_EVIDENCE,SUPPORT,REFUTE,UNCERTAIN\n')
++            template = root/'adjudication_template.csv'
++            template.write_text('case_id,final_label,adjudicator_notes\nC1,SUPPORT,Human work\n')
++            before = template.read_bytes()
++            args = ['summarize', '--run-dir', str(root), '--reviewer1', str(root/'reviewer1.csv'),
++                    '--reviewer2', str(root/'reviewer2.csv'), '--adjudication', str(template), '--reveal']
++            with patch.object(sys, 'argv', args), redirect_stdout(io.StringIO()):
++                summarize_main()
++            self.assertEqual(template.read_bytes(), before)
++            self.assertTrue((root/'post_adjudication_scores_PRIVATE.json').exists())
+     def test_metrics(self):
+         m=metrics(['SUPPORT','REFUTE','REFUTE'],['SUPPORT','REFUTE','SUPPORT'])
+         self.assertEqual(m['refute_as_support'],1)
+--- a/tests/test_core.py
++++ b/tests/test_core.py
+@@ -67,6 +67,38 @@
+         self.assertNotEqual(hash_embed("praca naukowa"), hash_embed("inna fraza"))
+         self.assertAlmostEqual(math.sqrt(sum(x*x for x in hash_embed("praca naukowa"))), 1.0)
+ 
++    def test_exact_ranking_uses_full_precision_before_rounding(self):
++        self.db.upsert("papers", "a", "almost", [1, .0007, 0])
++        self.db.upsert("papers", "z", "exact", [1, 0, 0])
++        self.assertEqual(self.db.search("papers", [1, 0, 0], limit=1)[0]["id"], "z")
++
++    def test_metadata_update_preserves_vector_and_fresh_hnsw(self):
++        self.db.upsert("papers", "a", "original", [1, 2, 3], {"old": True})
++        self.db.build_hnsw("papers")
++        before = self.db.get("papers", "a", include_embedding=True)
++        revision = self.db.hnsw_status("papers")["revision"]
++        self.db.update_metadata("papers", "a", {"retracted": True})
++        after = self.db.get("papers", "a", include_embedding=True)
++        self.assertEqual(after["metadata"], {"retracted": True})
++        for key in ("embedding", "text", "content_sha256"):
++            self.assertEqual(before[key], after[key])
++        self.assertTrue(self.db.hnsw_status("papers")["fresh"])
++        self.assertEqual(self.db.hnsw_status("papers")["revision"], revision)
++        self.assertTrue(self.db.search_approx("papers", [1, 2, 3])[0]["metadata"]["retracted"])
++        with self.assertRaises(KeyError):
++            self.db.update_metadata("papers", "absent", {})
++
++    def test_null_filter_requires_present_metadata_key(self):
++        self.db.upsert("papers", "missing", "example", [1, 0, 0])
++        self.db.upsert("papers", "null", "example", [1, 0, 0], {"cohort": None})
++        for search in (
++            lambda: self.db.search("papers", [1, 0, 0], where={"cohort": None}),
++            lambda: self.db.search_approx("papers", [1, 0, 0], where={"cohort": None}),
++            lambda: self.db.search_keyword("papers", "example", where={"cohort": None}),
++            lambda: self.db.search_hybrid("papers", [1, 0, 0], "example", where={"cohort": None}),
++        ):
++            self.assertEqual([row["id"] for row in search()], ["null"])
++
+     def test_migration_of_old_documents_to_fts(self) -> None:
+         old_path = Path(self.directory.name) / "legacy.sqlite"
+         with sqlite3.connect(old_path) as previous:
+--- /dev/null
++++ b/tests/test_hnsw_index.py
+@@ -0,0 +1,52 @@
++import json
++from contextlib import nullcontext
++import unittest
++from unittest.mock import patch
++import zlib
++
++from splotdb.hnsw import HNSWIndex
++
++
++class IndexValidationTests(unittest.TestCase):
++    def test_seed_must_be_an_integer(self):
++        for seed in (True, float('inf'), float('nan'), '42'):
++            with self.subTest(seed=seed), self.assertRaises(ValueError):
++                HNSWIndex(seed=seed)
++
++    def test_bad_vectors_do_not_modify_index_with_either_backend(self):
++        for backend in ('default', 'stdlib'):
++            with self.subTest(backend=backend):
++                context = patch('splotdb.hnsw._np', None) if backend == 'stdlib' else nullcontext()
++                with context:
++                    index = HNSWIndex()
++                    index.add('a', (1., 0.))
++                    for vector in ((1.,), (float('nan'), 0.), (0., 0.), (True, 0), '10'):
++                        with self.assertRaises(ValueError):
++                            index.add('invalid', vector)
++                        with self.assertRaises(ValueError):
++                            index.search(vector)
++                    self.assertEqual(list(index.vectors), ['a'])
++
++    def test_corrupt_persisted_graph_is_rejected_at_load(self):
++        index = HNSWIndex()
++        index.add('a', (1., 0.))
++        index.add('b', (0., 1.))
++        def dangling(data): data['edges']['0']['a'] = ['missing']
++        def entrypoint(data): data['entrypoint'] = 'missing'
++        def missing_layer(data): data['edges'].pop('0')
++        def duplicate(data): data['edges']['0']['a'] = ['b', 'b']
++        for mutate in (dangling, entrypoint, missing_layer, duplicate):
++            with self.subTest(mutation=mutate.__name__):
++                data = json.loads(zlib.decompress(index.dumps()))
++                mutate(data)
++                with self.assertRaises(ValueError):
++                    HNSWIndex.loads(zlib.compress(json.dumps(data).encode()), index.vectors)
++
++    def test_round_trip_including_empty_index(self):
++        index = HNSWIndex()
++        restored = HNSWIndex.loads(index.dumps(), {})
++        self.assertEqual(restored.search((1., 0.)), [])
++        index.add('a', (1., 0.))
++        index.add('b', (0., 1.))
++        restored = HNSWIndex.loads(index.dumps(), index.vectors)
++        self.assertEqual(restored.search((1., 0.)), index.search((1., 0.)))
+--- /dev/null
++++ b/tests/test_live_cli.py
+@@ -0,0 +1,42 @@
++from contextlib import redirect_stderr
++import io
++from pathlib import Path
++import sqlite3
++import sys
++import tempfile
++import unittest
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
++import splotdb_live_clinical_v01 as clinical_v1
++import splotdb_live_clinical_v02 as clinical_v2
++import splotdb_live_evidence_v01 as evidence
++import splotdb_live_pubmed_v01 as pubmed
++from benchmark_scifact_end_to_end import snapshot_db
++
++
++class LiveCliTests(unittest.TestCase):
++    def test_invalid_claims_fail_before_checkpoint_loading(self):
++        for parse in (clinical_v1.parse_args, clinical_v2.parse_args, evidence.parse_args, pubmed.main):
++            for claim in ('', 'tiny', 'a' * 1201):
++                with self.subTest(parse=parse.__module__, claim_length=len(claim)):
++                    with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
++                        parse(['--claim', claim])
++                    self.assertEqual(error.exception.code, 2)
++
++    def test_snapshots_with_uri_characters_preserve_source(self):
++        with tempfile.TemporaryDirectory() as td:
++            source = Path(td) / 'source?#% space.db'
++            with sqlite3.connect(source) as db:
++                db.execute('CREATE TABLE example (value TEXT)')
++                db.execute("INSERT INTO example VALUES ('preserved')")
++                db.execute('CREATE TABLE documents (collection TEXT)')
++                db.executemany('INSERT INTO documents VALUES (?)', [('scifact',)] * 5183)
++            db.close()
++            before = source.read_bytes()
++            for i, snapshot in enumerate((pubmed.snapshot, snapshot_db)):
++                target = Path(td) / f'snapshot{i}.db'
++                snapshot(source, target)
++                with sqlite3.connect(target) as copy:
++                    self.assertEqual(copy.execute('SELECT value FROM example').fetchone()[0], 'preserved')
++                copy.close()
++                self.assertEqual(source.read_bytes(), before)
+--- a/tests/test_scifact_stance_v03.py
++++ b/tests/test_scifact_stance_v03.py
+@@ -49,4 +49,18 @@
+         m=eval_e2e(rows,['UNCERTAIN','SUPPORT'],{2,3})
+         self.assertEqual(m['coverage_judged'],.5)
+ 
++    def test_evaluation_rejects_missing_predictions_and_unknown_labels(self):
++        rows = [{'gold': 'SUPPORT', 'claim_id': '1'}]
++        for predictions in ([], ['SUPPORT', 'REFUTE'], ['TYPO']):
++            with self.subTest(predictions=predictions), self.assertRaises(ValueError):
++                eval_e2e(rows, predictions, {1})
++        with self.assertRaises(ValueError):
++            eval_e2e([{'gold': 'TYPO', 'claim_id': '1'}], ['SUPPORT'], {1})
++
++    def test_decision_rejects_nonfinite_or_invalid_probabilities(self):
++        for values in ((float('nan'), .2, .8), (.9, float('nan'), .8),
++                       (.9, -.1, 1.1), (.9, .8, .8)):
++            with self.subTest(values=values), self.assertRaises(ValueError):
++                choose_new(*values)
++
+ if __name__=='__main__':unittest.main()
+--- a/tests/test_server.py
++++ b/tests/test_server.py
+@@ -67,6 +67,62 @@
+         with self.assertRaises(HTTPError) as error:
+             self.request_json("/collections", token="wrong")
+         self.assertEqual(error.exception.code, 401)
++        error.exception.close()
++
++    def test_hybrid_api_preserves_requested_lexical_result(self):
++        self.request_json("/collections", {"name": "reserve", "dimensions": 3})
++        for doc_id, text, vector in (("a", "vector", [1, 0, 0]), ("z", "keyword", [-1, 0, 0])):
++            self.request_json("/documents", {"collection": "reserve", "id": doc_id,
++                "text": text, "embedding": vector})
++        result = self.request_json("/search/hybrid", {"collection": "reserve", "embedding": [1, 0, 0],
++            "query_text": "keyword", "limit": 1, "vector_weight": 1,
++            "expand_graph": False, "min_keyword_results": 1})
++        self.assertEqual(result[0]["id"], "z")
++
++    def test_rejects_cross_origin_and_non_json_requests(self):
++        for extra, expected in (({"Origin": "https://example.org", "Content-Type": "application/json"}, 403),
++                                ({"Content-Type": "text/plain"}, 415)):
++            req = Request(self.base_url + "/collections", data=b'{"name":"bad","dimensions":3}',
++                          headers={"Authorization": "Bearer test-token", **extra})
++            with self.assertRaises(HTTPError) as error:
++                urlopen(req, timeout=3)
++            self.assertEqual(error.exception.code, expected)
++            error.exception.close()
++
++    def test_non_ascii_token_returns_unauthorized(self):
++        with self.assertRaises(HTTPError) as error:
++            self.request_json("/collections", token="b\u0142\u0119dny".encode().decode("latin1"))
++        self.assertEqual(error.exception.code, 401)
++        error.exception.close()
++
++    def test_rejects_nonstandard_json_constants(self):
++        req = Request(self.base_url + '/collections', data=b'{"name":"bad", "dimensions":3, "ignored":NaN}',
++                      headers={'Authorization': 'Bearer test-token', 'Content-Type': 'application/json'})
++        with self.assertRaises(HTTPError) as error:
++            urlopen(req, timeout=3)
++        self.assertEqual(error.exception.code, 400)
++        error.exception.close()
++
++    def test_unauthenticated_api_rejects_foreign_or_malformed_host(self):
++        with tempfile.TemporaryDirectory() as td:
++            handler = make_handler(Path(td) / 'local.db')
++            server = ThreadingHTTPServer(('127.0.0.1', 0), handler)
++            thread = threading.Thread(target=server.serve_forever, daemon=True)
++            thread.start()
++            try:
++                url = f'http://127.0.0.1:{server.server_port}/health'
++                with urlopen(url, timeout=3) as response:
++                    self.assertEqual(response.status, 200)
++                for host, status in (('example.org', 403), ('[invalid', 400)):
++                    with self.assertRaises(HTTPError) as error:
++                        urlopen(Request(url, headers={'Host': host}), timeout=3)
++                    self.assertEqual(error.exception.code, status)
++                    error.exception.close()
++            finally:
++                server.shutdown()
++                server.server_close()
++                thread.join(timeout=5)
++                handler.close_database()
+ 
+     def test_concurrent_requests_are_serialized_safely(self) -> None:
+         with ThreadPoolExecutor(max_workers=8) as pool:
+--- a/tests/test_splotdb_clinical_evidence_v02.py
++++ b/tests/test_splotdb_clinical_evidence_v02.py
+@@ -131,5 +131,29 @@
+         self.assertFalse(result['clinical_evidence_v02']['causal_effect_established'])
+         self.assertEqual(result['clinical_evidence_v02']['independent_primary_confirmation'],'NOT_DETERMINED')
+ 
++    def test_retraction_cannot_be_overridden_by_design_heuristics(self):
++        for source in (RCT, COHORT, POSTHOC):
++            source = dict(source, retraction_flag=True)
++            result = v.infer_design(source)
++            self.assertEqual(result['design'], 'RETRACTION_OR_WITHDRAWAL')
++            self.assertFalse(result['primary_study'])
++
++    def test_unlabelled_native_section_is_analyzed_as_unstructured(self):
++        result = v.extract_outcome({'abstract_sections': [
++            {'label': '', 'text': 'Edaravone showed efficacy.'}]})
++        self.assertEqual(result['abstract_outcome_status'], 'BENEFIT_REPORTED')
++
++    def test_negated_benefit_is_not_reported_as_positive(self):
++        for text in ('No benefit of edaravone was found.',
++                     'Treatment was not associated with improved survival.',
++                     'Treatment did not show improved survival.'):
++            with self.subTest(text=text):
++                result = v.extract_outcome({'abstract': 'CONCLUSIONS: ' + text})
++                self.assertEqual(result['abstract_outcome_status'], 'NO_DEMONSTRATED_BENEFIT')
++
++    def test_separate_positive_endpoint_survives_negation(self):
++        result = v.extract_outcome({'abstract': 'RESULTS: Treatment was not associated with improved survival, but showed a slower functional decline.'})
++        self.assertEqual(result['abstract_outcome_status'], 'MIXED_OR_ENDPOINT_DEPENDENT')
++
+ 
+ if __name__=='__main__':unittest.main()
+--- a/tests/test_splotdb_pubmed_pilot_v01.py
++++ b/tests/test_splotdb_pubmed_pilot_v01.py
+@@ -91,4 +91,54 @@
+         src=XML.replace(b'<PublicationType>Journal Article</PublicationType>',b'<PublicationType>Retracted Publication</PublicationType>')
+         self.assertTrue(mod.parse_pubmed_xml(src,'als','now')[0]['retraction_flag'])
+ 
++    def test_metadata_change_is_indexed_without_reembedding(self):
++        from splotdb import SplotDB
++        class FakeEmbed:
++            calls = 0
++            def get_sentence_embedding_dimension(self): return 3
++            def encode(self, texts, **kwargs):
++                self.calls += 1
++                return [[1., 0., 0.] for _ in texts]
++        with tempfile.TemporaryDirectory() as td:
++            source, database = Path(td)/'papers.jsonl', Path(td)/'index.db'
++            record = mod.parse_pubmed_xml(XML, 'als', 'now')[0]
++            source.write_text(json.dumps(record)+'\n')
++            embedder = FakeEmbed()
++            mod.index_papers(source, database, embedder=embedder)
++            record['retraction_flag'] = True
++            record['publication_types'] = ['Retracted Publication']
++            source.write_text(json.dumps(record)+'\n')
++            result = mod.index_papers(source, database, embedder=embedder)
++            with SplotDB(database) as db:
++                self.assertTrue(db.get('pubmed', 'PMID:1234')['metadata']['retraction_flag'])
++            self.assertEqual(embedder.calls, 1)
++            self.assertEqual(result['metadata_updated'], 1)
++            self.assertEqual(result['skipped_unchanged'], 0)
++            self.assertTrue(mod.inspect_db(database)['hnsw_fresh'])
++
++    def test_read_only_inspection_handles_uri_characters_in_path(self):
++        from splotdb import SplotDB
++        with tempfile.TemporaryDirectory() as td:
++            database = Path(td)/'research?#% index.db'
++            with SplotDB(database) as db:
++                db.create_collection('pubmed', 3)
++            self.assertEqual(mod.inspect_db(database)['documents'], 0)
++
++    def test_short_embedding_batch_fails_instead_of_silently_dropping_rows(self):
++        class ShortEmbed:
++            def get_sentence_embedding_dimension(self): return 3
++            def encode(self, texts, **kwargs): return []
++        with tempfile.TemporaryDirectory() as td:
++            source = Path(td)/'papers.jsonl'
++            mod.merge_to_jsonl(source, mod.parse_pubmed_xml(XML, 'als', 'now'))
++            with self.assertRaises(ValueError):
++                mod.index_papers(source, Path(td)/'index.db', embedder=ShortEmbed())
++
++    def test_integer_and_string_pmids_are_the_same_identifier(self):
++        with tempfile.TemporaryDirectory() as td:
++            source = Path(td)/'papers.jsonl'
++            record = mod.parse_pubmed_xml(XML, 'als', 'now')[0]
++            source.write_text(json.dumps(dict(record, pmid=1234))+'\n')
++            self.assertEqual(mod.merge_to_jsonl(source, [record]), (1, 0))
++
+ if __name__=='__main__':unittest.main()
+--- /dev/null
++++ b/tools/run_tests.py
+@@ -0,0 +1,21 @@
++#!/usr/bin/env python3
++"""Run all offline regression suites from any working directory."""
++
++from pathlib import Path
++import sys
++import unittest
++
++PROJECT = Path(__file__).resolve().parents[1]
++sys.path.insert(0, str(PROJECT))
++
++
++def main():
++    suite = unittest.TestSuite()
++    for folder in (PROJECT / 'tests', PROJECT / 'splotdb_blind_evidence_audit_v02' / 'tests'):
++        suite.addTests(unittest.TestLoader().discover(str(folder)))
++    result = unittest.TextTestRunner(verbosity=2).run(suite)
++    return 0 if result.wasSuccessful() else 1
++
++
++if __name__ == '__main__':
++    sys.exit(main())
+--- a/tools/splotdb_clinical_evidence_v02.py
++++ b/tools/splotdb_clinical_evidence_v02.py
+@@ -38,7 +38,7 @@
+     """Prefer native NCBI AbstractText sections, fallback to section headings."""
+     items = meta.get('abstract_sections')
+     if isinstance(items, list) and items:
+-        output = [(flatten(item.get('label')).upper(), flatten(item.get('text')))
++        output = [(flatten(item.get('label')).upper() or 'UNSTRUCTURED', flatten(item.get('text')))
+                   for item in items if isinstance(item, dict) and flatten(item.get('text'))]
+         if output:
+             return output
+@@ -71,7 +71,9 @@
+     all_current = ' '.join([leading, all_text])
+ 
+     # Explicit document identity wins over original RCT being *mentioned* in the abstract.
+-    if match(r'\bpost[ -]?hoc\b|\bsecondary analys(?:is|es)\b', title):
++    if base['retraction_flag']:
++        design, basis = base['design'], base['basis']
++    elif match(r'\bpost[ -]?hoc\b|\bsecondary analys(?:is|es)\b', title):
+         design, basis = 'POST_HOC_OR_SECONDARY_ANALYSIS', 'TITLE_EXPLICIT_DESIGN'
+     elif match(r'\b(?:this (?:was|is|work is) (?:a |an )?|we (?:performed|conducted) (?:a |an )?)post[ -]?hoc analys',
+                method_text):
+@@ -139,6 +141,8 @@
+     r'\bprogression in King.s stage was lower\b',
+ ]
+ NO_DEMONSTRATED_PATTERNS = [
++    r'\bno (?:clinical |functional )?benefit(?: of edaravone)?\b',
++    r'\b(?:not associated with|did not (?:show|demonstrate)) (?:an? )?(?:improved|improvement in) (?:functional|clinical|survival|alsfrs)\b',
+     r'\bnot associated with any (?:disease.modifying |functional |clinical )?benefit\b',
+     r'\b(?:no|did not (?:show|find|demonstrate)) (?:statistically )?significant (?:difference|benefit|effect)\b',
+     r'\bdid not differ\b',
+@@ -155,8 +159,13 @@
+ def _evidence_hits(text: str) -> list[dict]:
+     hits = []
+     for sentence in _split_sentences(text):
+-        positive = any(match(p, sentence) for p in BENEFIT_PATTERNS)
+         negative = any(match(p, sentence) for p in NO_DEMONSTRATED_PATTERNS)
++        # Remove explicit negative spans before matching positive phrases inside
++        # them. Keep separate positive endpoints in the same sentence visible.
++        remaining = sentence
++        for pattern in NO_DEMONSTRATED_PATTERNS:
++            remaining = re.sub(pattern, ' ', remaining, flags=re.I)
++        positive = any(match(p, remaining) for p in BENEFIT_PATTERNS)
+         if positive or negative:
+             hits.append({'direction': 'BOTH' if positive and negative else
+                           'BENEFIT_REPORTED' if positive else 'NO_DEMONSTRATED_BENEFIT',
+--- a/tools/splotdb_live_clinical_v01.py
++++ b/tools/splotdb_live_clinical_v01.py
+@@ -14,6 +14,7 @@
+ from splotdb_clinical_evidence_v01 import annotate_result
+ from splotdb_live_pubmed_v01 import (PubMedEngine, handler as base_handler,
+     DEFAULT_DB, DEFAULT_DETECTOR, DEFAULT_STANCE)
++from splotdb_live_evidence_v01 import validate_claim
+ 
+ UI_FILE = Path(__file__).with_name('splotdb_live_clinical_v01.html')
+ 
+@@ -77,6 +78,9 @@
+             a.batch_size>0 and a.max_length>=64 and a.ef_search>=1 and
+             0<=a.threshold<=1 and 1024<=a.port<=65535):
+         p.error('Invalid configuration')
++    if a.claim is not None:
++        try: validate_claim(a.claim)
++        except ValueError as exc: p.error(str(exc))
+     return a
+ 
+ 
+--- a/tools/splotdb_live_clinical_v02.py
++++ b/tools/splotdb_live_clinical_v02.py
+@@ -16,6 +16,7 @@
+ from splotdb_clinical_evidence_v02 import annotate_result
+ from splotdb_live_pubmed_v01 import (PubMedEngine, handler as base_handler,
+     DEFAULT_DB, DEFAULT_DETECTOR, DEFAULT_STANCE)
++from splotdb_live_evidence_v01 import validate_claim
+ 
+ UI_FILE = Path(__file__).with_name('splotdb_live_clinical_v02.html')
+ 
+@@ -83,6 +84,9 @@
+             a.batch_size > 0 and a.max_length >= 64 and a.ef_search >= 1 and
+             0 <= a.threshold <= 1 and 1024 <= a.port <= 65535):
+         p.error('Invalid configuration')
++    if a.claim is not None:
++        try: validate_claim(a.claim)
++        except ValueError as exc: p.error(str(exc))
+     return a
+ 
+ 
+--- a/tools/splotdb_live_evidence_v01.py
++++ b/tools/splotdb_live_evidence_v01.py
+@@ -301,7 +301,7 @@
+         p.error('Nieprawidłowe parametry inferencji')
+     if not 1024<=a.port<=65535:
+         p.error('port 1024..65535')
+-    if a.claim:
++    if a.claim is not None:
+         try: validate_claim(a.claim)
+         except ValueError as exc: p.error(str(exc))
+     return a
+--- a/tools/splotdb_live_pubmed_v01.py
++++ b/tools/splotdb_live_pubmed_v01.py
+@@ -5,6 +5,7 @@
+ """
+ from __future__ import annotations
+ import argparse
++from contextlib import closing
+ import json
+ import sqlite3
+ import sys
+@@ -32,8 +33,8 @@
+ 
+ def snapshot(source, target):
+     """Never construct SplotDB on the user's source: its constructor may alter schema."""
+-    uri='file:'+source.resolve().as_posix()+'?mode=ro'
+-    with sqlite3.connect(uri,uri=True) as src, sqlite3.connect(target) as dst:
++    uri=Path(source).resolve().as_uri()+'?mode=ro'
++    with closing(sqlite3.connect(uri,uri=True)) as src, closing(sqlite3.connect(target)) as dst:
+         src.backup(dst)
+ 
+ 
+@@ -227,7 +228,9 @@
+             and a.batch_size>0 and a.max_length>=64 and a.ef_search>=1
+             and 0<=a.threshold<=1 and 1024<=a.port<=65535):
+         p.error('Invalid configuration')
+-    if a.claim: validate_claim(a.claim)
++    if a.claim is not None:
++        try: validate_claim(a.claim)
++        except ValueError as exc: p.error(str(exc))
+     engine=PubMedEngine(a)
+     if a.prepare_only:
+         print(f'OK: {engine.stat["documents"]} PubMed abstracts; fresh HNSW; local checkpoints found; no model loading or DB writes')
+--- a/tools/splotdb_pubmed_ingest_v01.py
++++ b/tools/splotdb_pubmed_ingest_v01.py
+@@ -5,6 +5,7 @@
+ """
+ from __future__ import annotations
+ import argparse
++from contextlib import closing
+ import hashlib
+ import json
+ import os
+@@ -26,6 +27,9 @@
+ DEFAULT_DB = Path('runs/pubmed_pilot/splot.db')
+ COLLECTION = 'pubmed'
+ TOOL_NAME = 'SplotDBResearchPilot'
++METADATA_FIELDS = ('pmid', 'title', 'abstract', 'abstract_sections', 'doi',
++    'journal', 'publication_year', 'publication_types', 'retraction_flag',
++    'source', 'source_url', 'search_query', 'retrieved_at_utc', 'annotation_status')
+ 
+ 
+ def flatten(node):
+@@ -155,6 +159,7 @@
+         row=json.loads(line)
+         if not isinstance(row,dict) or not str(row.get('pmid','')).isdigit():
+             raise ValueError(f'Invalid JSONL PMID in {path}, line {i}')
++        row['pmid'] = str(row['pmid'])
+         rows.append(row)
+     return rows
+ 
+@@ -165,6 +170,9 @@
+     seen = {x['pmid'] for x in existing}
+     additional=[]
+     for x in incoming:
++        if not isinstance(x, dict) or not str(x.get('pmid', '')).isdigit():
++            raise ValueError('Invalid incoming PMID')
++        x = dict(x, pmid=str(x['pmid']))
+         if x['pmid'] not in seen:
+             seen.add(x['pmid'])
+             additional.append(x)
+@@ -186,14 +194,16 @@
+ def index_papers(path, db_path, batch_size=32, embedder=None):
+     """Separate DB. Existing unchanged rows aren't re-embedded; rebuilt HNSW after new writes."""
+     from splotdb import SplotDB
++    if isinstance(batch_size, bool) or not isinstance(batch_size, int) or not 1 <= batch_size <= 256:
++        raise ValueError('batch_size must be an integer from 1 to 256')
+     path,db_path=Path(path),Path(db_path)
+     if 'scifact' in {p.lower() for p in db_path.parts}:
+         raise ValueError('Refusing to modify a path containing scifact')
+     if not path.is_file(): raise FileNotFoundError(path)
+     # Refuse to index into an existing DB with another collection (including SciFact).
+     if db_path.exists():
+-        uri='file:'+db_path.resolve().as_posix()+'?mode=ro'
+-        with sqlite3.connect(uri,uri=True) as preflight:
++        uri=db_path.resolve().as_uri()+'?mode=ro'
++        with closing(sqlite3.connect(uri,uri=True)) as preflight:
+             try:
+                 names={r[0] for r in preflight.execute('SELECT name FROM collections')}
+             except sqlite3.OperationalError as exc:
+@@ -217,24 +227,34 @@
+             with db._conn:
+                 db._conn.execute('INSERT INTO schema_state(key,value) VALUES (?,?)',(key,EMBED_MODEL))
+         to_write=[]
++        metadata_updated = skipped_unchanged = skipped_invalid = 0
+         for row in rows:
+             doc_id='PMID:'+str(row['pmid'])
+             title=row.get('title','').strip();abstract=row.get('abstract','').strip()
+-            if not (title and abstract):continue
++            if not (title and abstract):
++                skipped_invalid += 1
++                continue
+             text=f'{title}\n\n{abstract}'
++            meta = {k: row.get(k) for k in METADATA_FIELDS}
+             sha=hashlib.sha256(text.encode('utf-8')).hexdigest()
+-            existing=db._conn.execute('SELECT content_sha256 FROM documents WHERE collection=? AND id=?',
++            existing=db._conn.execute('SELECT content_sha256, metadata FROM documents WHERE collection=? AND id=?',
+                     (COLLECTION,doc_id)).fetchone()
+-            if existing and existing[0]==sha:continue
+-            to_write.append((doc_id,text,row))
++            if existing and existing['content_sha256']==sha:
++                if json.loads(existing['metadata']) != meta:
++                    # Preserve the vector when only source metadata changed.
++                    db.update_metadata(COLLECTION, doc_id, meta)
++                    metadata_updated += 1
++                else:
++                    skipped_unchanged += 1
++                continue
++            to_write.append((doc_id,text,meta))
+         for start in range(0,len(to_write),batch_size):
+             batch=to_write[start:start+batch_size]
+             embeddings=embedder.encode([t for _,t,_ in batch], normalize_embeddings=True,
+                                        show_progress_bar=False)
+-            for (doc_id,text,row),vec in zip(batch,embeddings):
+-                meta={k:row.get(k) for k in ('pmid','title','abstract','abstract_sections','doi',
+-                      'journal','publication_year','publication_types','retraction_flag',
+-                      'source','source_url','search_query','retrieved_at_utc','annotation_status')}
++            if len(embeddings) != len(batch):
++                raise ValueError('Embedding model returned a different number of vectors than input texts')
++            for (doc_id,text,meta),vec in zip(batch,embeddings):
+                 db.upsert(COLLECTION,doc_id,text,vec.tolist() if hasattr(vec,'tolist') else list(vec),meta)
+             print(f'  Embedded {min(start+batch_size,len(to_write))}/{len(to_write)}',flush=True)
+         state=db.hnsw_status(COLLECTION)
+@@ -242,15 +262,17 @@
+             print('Building HNSW index...',flush=True)
+             db.build_hnsw(COLLECTION)
+         stats=db.stats(COLLECTION)
+-    return {'input_records':len(rows),'upserted':len(to_write),'skipped_unchanged':len(rows)-len(to_write),
++    return {'input_records':len(rows),'upserted':len(to_write)+metadata_updated,
++            'embedded':len(to_write),'metadata_updated':metadata_updated,
++            'skipped_unchanged':skipped_unchanged,'skipped_invalid':skipped_invalid,
+             'indexed_documents':stats['documents'],'database':str(db_path),'embedding_model':EMBED_MODEL}
+ 
+ 
+ def inspect_db(path):
+     path=Path(path)
+     if not path.is_file(): raise FileNotFoundError(path)
+-    uri='file:'+path.resolve().as_posix()+'?mode=ro'
+-    with sqlite3.connect(uri,uri=True) as db:
++    uri=path.resolve().as_uri()+'?mode=ro'
++    with closing(sqlite3.connect(uri,uri=True)) as db:
+         row=db.execute('SELECT COUNT(*) FROM documents WHERE collection=?',(COLLECTION,)).fetchone()
+         rev=db.execute('SELECT revision FROM collections WHERE name=?',(COLLECTION,)).fetchone()
+         graph=db.execute('SELECT revision FROM hnsw_indexes WHERE collection=?',(COLLECTION,)).fetchone()

@@ -1,0 +1,92 @@
+KONTYNUACJA AUDYTU SPLOTDB — 2026-12-05
+
+Wprowadzono dalsze poprawki w 19 plikach. Ten raport uzupełnia, a nie
+zastępuje historyczny raport reports/project_audit_20261204/audit.txt.
+Diff względem stanu po poprzednim audycie: changes.patch.
+Lista plików i SHA-256 przed/po: changes.json.
+
+NAPRAWY
+
+1. Spójność odczytów SQLite przy równoległym zapisie.
+   search_approx, search_hybrid i hnsw_status korzystają z jednego snapshotu
+   dla złożonego odczytu. Zagnieżdżone SAVEPOINT utrzymują zgodność rewizji,
+   wektorów, metadanych i wyników BM25. Testy wymuszają zapis z osobnego
+   połączenia pomiędzy etapami zapytania i sprawdzają zakończenie transakcji.
+   Współdzielenie pojedynczej instancji między wątkami nadal wymaga blokady.
+
+2. Jawne odświeżanie istniejących PMID.
+   CLI PubMed ma polecenie refresh --input ... --output ... [--prepare-only].
+   Pobiera zapisane identyfikatory przez EFetch, bez ponawiania ESearch.
+   Nowy korpus jest publikowany atomowo w nieistniejącym pliku; źródło jest
+   zachowane. Odrzucane są duplikaty oraz nieoczekiwane zwrócone PMID.
+   Brak abstraktu/rekordu zachowuje wcześniejszy tekst i timestamp oraz
+   otrzymuje status NOT_RETURNED_RETAINED. Błąd pobierania lub zmiana źródła
+   podczas operacji nie publikuje częściowego wyniku.
+   Własne pola i pierwotne zapytanie pozostają zachowane. Zmiana tekstu
+   unieważnia status adnotacji, zapisuje poprzedni status i wymaga przeglądu.
+   Kolejne odświeżenia, także bez zwróconego rekordu, nie kasują tej informacji.
+   Live PubMed i oba interfejsy Clinical pokazują datę pobrania i zachowanie
+   poprzedniej wersji. Rzeczywistej aktualizacji danych NCBI nie wykonywano.
+
+3. Wspólne operacje plikowe w splotdb.storage.
+   Odczyt SQLite używa escapowanego URI, query_only i zamyka połączenie.
+   Snapshot korzysta z SQLite backup, obejmuje WAL i odmawia nadpisania celu.
+   Zapis JSONL serializuje całość do pliku tymczasowego z fsync; błąd nie
+   niszczy istniejącego pliku. Tryb wyłącznego zapisu chroni także przed
+   pojawieniem się pliku docelowego podczas operacji.
+
+4. Benchmarki bez kosztownych skutków importu.
+   biomedical_compare i diagnose_splot mają main i jawne CLI. Import nie
+   pobiera danych, nie ładuje modeli i nie zapisuje plików. Jest prepare-only,
+   offline dla modeli i wybór rewizji. Pobieranie NFCorpus wymaga --download.
+   Porównanie chroni istniejące wyniki; Qdrant jest zamykany także po błędzie.
+   Diagnostyka wymaga jawnego --db i pracuje na jego prywatnej kopii.
+   Recall względem exact uwzględnia rzeczywistą liczbę wyników przy małej bazie.
+
+5. Odtwarzalność i instrukcje.
+   splotdb.provenance zapisuje wersje środowiska, parametry i hashe wejścia.
+   Dwa poprawione benchmarki zapisują żądaną i dostępną rozpoznaną rewizję
+   modelu; brak rozpoznanej rewizji pozostaje null.
+   requirements/macos-arm64-py314.txt utrwala 106 wersji zależności obecnego
+   środowiska. pip check przechodzi. Nie jest to uniwersalny lockfile;
+   instalacji od zera z tych constraints nie testowano.
+   README opisuje nowe polecenia, ograniczenia i procedurę odświeżania.
+
+WERYFIKACJA
+
+- .venv/bin/python tools/run_tests.py: 311 testów, wszystkie przeszły.
+  Log: tests-full.log. Dodano 19 testów względem poprzedniego audytu.
+- .venv/bin/python -S tools/run_tests.py: 311 testów, 310 przeszło,
+  1 pominięty z powodu braku Torch. Log: tests-stdlib.log.
+- Kompilacja kodu Python i kontrola składni JavaScript interfejsów: poprawne.
+  Nie wykonywano automatycznych testów renderowania w przeglądarce.
+- Wheel zbudowany poza katalogiem projektu zawiera storage i provenance,
+  bez przypadkowych pakietów narzędziowych. Szczegóły: wheel.json.
+- Prepare-only: NFCorpus, diagnostyka SciFact, odświeżanie 327 PMID: poprawne.
+- Rzeczywisty lokalny model MiniLM, tryb offline, kopia istniejącego SciFact:
+  3 zapytania, top-5, recall HNSW względem exact = 1.0; mediana HNSW ok. 3.44 ms.
+  scifact-diagnostics.json zawiera parametry i hash snapshotu. To mała próba
+  działania, nie pomiar jakości wyszukiwania biomedycznego.
+- Pełna ścieżka porównania baz: rzeczywiste SplotDB, Chroma i Qdrant,
+  12 syntetycznych dokumentów, 1 zapytanie, syntetyczny zamiennik embeddera.
+  Powstały wyniki i manifest: comparison-smoke.csv,
+  comparison-smoke-manifest.json. Te liczby nie służą ocenie jakości silników.
+- Korpus PubMed zachował SHA-256 z poprzedniego audytu. Nie aktualizowano
+  źródłowych baz ani checkpointów; bieżące hashe zapisano w source-hashes.json.
+
+POZOSTAŁE OGRANICZENIA
+
+Nadal potrzebna jest niezależna walidacja badawcza modeli i reguł ekstrakcji.
+Testy regresji nie zastępują takiej oceny. Nie przebudowano całej architektury:
+starsze CLI nadal używają zmian sys.path i część kodu korzysta z db._conn.
+Nie wszystkie narzędzia utrwalają rewizje modeli i manifesty eksperymentów.
+Porównanie baz zachowuje różne konfiguracje silników, w tym Qdrant w pamięci;
+nie jest kontrolowanym porównaniem identycznych indeksów HNSW.
+Nie wykonano testów dużej skali, nowego treningu ani weryfikacji CI/Python 3.10.
+Nie rozwiązano ograniczeń pamięci HNSW, dokładnego filtrowania ANN ani
+wspólnych statystyk BM25. Serwer HTTP pozostaje deweloperski.
+
+Projekt nie jest repozytorium Git. Kopia kodu sprzed tej kontynuacji:
+/tmp/splotdb-before-followup-20261204.tar.gz (katalog /tmp może być czyszczony).
+Poprzedni raport i jego logi pozostają zachowane. Działającego serwera nie
+restartowano; wymaga restartu, aby załadować poprawiony kod.
