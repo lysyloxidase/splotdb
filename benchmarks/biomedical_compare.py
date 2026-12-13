@@ -138,7 +138,7 @@ def main(argv=None):
     from chromadb.config import Settings
     from qdrant_client import QdrantClient, models
     from sentence_transformers import SentenceTransformer
-    from splotdb import SplotDB
+    from splotdb import SplotDB, embedding_space_id
     from splotdb.provenance import experiment_manifest
     corpus = read_jsonl(dataset_dir / "corpus.jsonl")
     raw_queries = read_jsonl(dataset_dir / "queries.jsonl")
@@ -208,7 +208,8 @@ def main(argv=None):
 
     # 4. SplotDB
     with SplotDB(str(run_dir / "splot.db")) as db:
-        db.create_collection("nfcorpus", dimension)
+        space = embedding_space_id(model_name, dimension)
+        db.create_collection("nfcorpus", dimension, embedding_space=space)
 
         start = time.perf_counter()
 
@@ -220,7 +221,8 @@ def main(argv=None):
                 doc_id,
                 text,
                 vector.tolist(),
-                {"source": "BEIR/NFCorpus"}
+                {"source": "BEIR/NFCorpus"},
+                embedding_space=space,
             )
 
         db.build_hnsw(
@@ -239,7 +241,8 @@ def main(argv=None):
                     "nfcorpus",
                     v.tolist(),
                     limit=10,
-                    ef_search=128
+                    ef_search=128,
+                    embedding_space=space
                 )
             ]
         ))

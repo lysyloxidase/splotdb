@@ -390,6 +390,8 @@ def index_papers(path, db_path, batch_size=32, embedder=None):
         embedder=SentenceTransformer(EMBED_MODEL)
     dims=int(embedder.get_sentence_embedding_dimension())
     ident=embedder_identity(embedder,dims,model=EMBED_MODEL if default else None)
+    from splotdb import embedding_space_id
+    space=embedding_space_id(ident['model'],dims)
     with SplotDB(db_path) as db:
         db.create_collection(COLLECTION,dims)
         key,ikey='pubmed_embedding_model','pubmed_embedding_identity'
@@ -415,6 +417,8 @@ def index_papers(path, db_path, batch_size=32, embedder=None):
             if old_probe is None:
                 # Legacy databases adopt the probe of the first run that passes the name/revision checks.
                 db._conn.execute('INSERT INTO schema_state(key,value) VALUES (?,?)',(pkey,json.dumps(probe)))
+        # After the model checks: legacy collections without a recorded space adopt it; a different one is refused.
+        db.create_collection(COLLECTION,dims,embedding_space=space)
         to_write=[]
         metadata_updated = skipped_unchanged = skipped_invalid = 0
         for row in rows:
@@ -444,7 +448,7 @@ def index_papers(path, db_path, batch_size=32, embedder=None):
             if len(embeddings) != len(batch):
                 raise ValueError('Embedding model returned a different number of vectors than input texts')
             for (doc_id,text,meta),vec in zip(batch,embeddings):
-                db.upsert(COLLECTION,doc_id,text,vec.tolist() if hasattr(vec,'tolist') else list(vec),meta)
+                db.upsert(COLLECTION,doc_id,text,vec.tolist() if hasattr(vec,'tolist') else list(vec),meta,embedding_space=space)
             print(f'  Embedded {min(start+batch_size,len(to_write))}/{len(to_write)}',flush=True)
         hnsw=db.hnsw_status(COLLECTION)
         if not hnsw['fresh']:
@@ -455,7 +459,7 @@ def index_papers(path, db_path, batch_size=32, embedder=None):
             'embedded':len(to_write),'metadata_updated':metadata_updated,
             'skipped_unchanged':skipped_unchanged,'skipped_invalid':skipped_invalid,
             'indexed_documents':stats['documents'],'database':str(db_path),
-            'embedding_model':ident['model'],'embedding_identity':ident}
+            'embedding_model':ident['model'],'embedding_identity':ident,'embedding_space':space}
 
 
 def inspect_db(path):

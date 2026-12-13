@@ -117,7 +117,11 @@ W kompletnej kopii projektu nie trzeba ponownie rozpakowywać tych paczek.
 
 Zmiany zachowania, które trzeba znać przy pracy z istniejącymi bazami i plikami. Stare bazy migrują się automatycznie przy pierwszym otwarciu; nowe kolumny dostają wartość NULL.
 
-- **Przestrzeń embeddingów.** `create_collection(name, dims, embedding_space=...)` zapisuje, z jakiego modelu pochodzą wektory. Jeśli `upsert` i wyszukiwania podają `embedding_space=`, wektory z innej przestrzeni o tym samym wymiarze są odrzucane (HTTP 400). Kontrola jest opcjonalna: wywołanie bez parametru nadal przechodzi.
+- **Przestrzeń embeddingów.** `create_collection(name, dims, embedding_space=...)` zapisuje, z jakiego modelu pochodzą wektory. Identyfikator buduje `splotdb.embedding_space_id(model, dims)`, np. `sentence-transformers/all-MiniLM-L6-v2#dim=384;norm=l2`.
+  - Jeśli `upsert` i wyszukiwania podają `embedding_space=`, wektory z innej przestrzeni o tym samym wymiarze są odrzucane (HTTP 400). Wywołanie bez parametru nadal przechodzi.
+  - Przestrzeń zapisują: ingest PubMed, budowa indeksu SciFact (`benchmark_scifact_biomedical`) i `biomedical_compare`.
+  - Przestrzeń sprawdzają: Live PubMed, Live Evidence oraz benchmarki odpytujące indeks SciFact.
+  - Istniejące kolekcje bez zapisanej przestrzeni działają dalej. Przestrzeń dostaną przy najbliższym `index` albo przebudowie indeksu.
 - **Filtry metadanych** porównują typy jak w JSON: `True` nie jest już równe `1`, a `False` nie jest równe `0`.
 - **Relacje dowodowe.**
   - Krawędź pamięta hashe treści obu dokumentów. Po zmianie treści któregoś z nich jest oznaczona `stale: true` i nie wpływa na ranking.

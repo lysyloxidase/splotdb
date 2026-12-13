@@ -68,7 +68,9 @@ class TestOfflineEngine(unittest.TestCase):
                     def tolist(self):return [1.0,0.0]
                 return [V()]
         class DB:
+            seen={}
             def search_approx(self,*args,**kwargs):
+                DB.seen.update(kwargs)
                 return [{'id':'1','text':'Alpha and Beta'}]
             def search_keyword(self,*args,**kwargs):
                 return [{'id':'1','text':'Alpha and Beta'}]
@@ -76,6 +78,7 @@ class TestOfflineEngine(unittest.TestCase):
         engine.args=types.SimpleNamespace(pool=50,ef_search=128,rerank_budget=40,top_docs=5,
                                            sentences=3,batch_size=8,max_length=256,threshold=.5)
         engine.embedder=Embedder()
+        engine.space='sentence-transformers/all-MiniLM-L6-v2#dim=2;norm=l2'
         engine.db=DB()
         engine.med=engine.medtok=engine.torch=engine.det=engine.dettok=engine.stance=engine.stancetok=object()
         engine.device='cpu'
@@ -90,6 +93,7 @@ class TestOfflineEngine(unittest.TestCase):
         self.assertEqual(result['results'][0]['prediction'],'SUPPORT')
         self.assertEqual(result['results'][0]['reference_label'],'NOT_ANNOTATED')
         self.assertEqual(result['claim_truth_status'],'NOT_ESTABLISHED')
+        self.assertEqual(DB.seen['embedding_space'],engine.space)  # query vectors are checked against the index space
         json.dumps(result,allow_nan=False)
 
 if __name__=='__main__':unittest.main()

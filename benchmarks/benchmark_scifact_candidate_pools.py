@@ -22,7 +22,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from sentence_transformers import SentenceTransformer
-from splotdb import SplotDB
+from splotdb import SplotDB, embedding_space_id
 
 DATA = Path('data/scifact')
 RUNS = Path('runs')
@@ -133,12 +133,13 @@ def main():
     with SplotDB(str(db_path)) as db:
         if not db.hnsw_status(collection)['fresh']:
             raise RuntimeError('Indeks HNSW nieaktualny; zatrzymuję test.')
+        space = embedding_space_id(MODEL, db.dimensions(collection))
         # Load/cold-warm indexes before collecting timings.
-        _ = db.search_approx(collection, vectors[0].tolist(), limit=MAX_POOL, ef_search=EF_SEARCH)
+        _ = db.search_approx(collection, vectors[0].tolist(), limit=MAX_POOL, ef_search=EF_SEARCH, embedding_space=space)
         _ = db.search_keyword(collection, queries[qids[0]], limit=MAX_POOL)
         for i, (qid, vec) in enumerate(zip(qids, vectors), 1):
             t0 = time.perf_counter()
-            vhits = db.search_approx(collection, vec.tolist(), limit=MAX_POOL, ef_search=EF_SEARCH)
+            vhits = db.search_approx(collection, vec.tolist(), limit=MAX_POOL, ef_search=EF_SEARCH, embedding_space=space)
             t1 = time.perf_counter()
             bhits = db.search_keyword(collection, queries[qid], limit=MAX_POOL)
             t2 = time.perf_counter()

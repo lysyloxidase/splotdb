@@ -194,7 +194,7 @@ class EvidenceEngine:
             import torch
             from sentence_transformers import SentenceTransformer
             from transformers import AutoTokenizer, AutoModelForSequenceClassification
-            from splotdb import SplotDB
+            from splotdb import SplotDB, embedding_space_id
             self.torch = torch
             self.device = choose_device(torch, self.args.device)
             self.db = SplotDB(snapshot)
@@ -202,6 +202,7 @@ class EvidenceEngine:
                 raise RuntimeError('HNSW indeks jest nieaktualny. Nie uruchamiaj na tym indeksie.')
             print('Ładuję lokalny model embeddingów, MedCPT i dwa modele NLI...', flush=True)
             self.embedder = SentenceTransformer(EMBED_MODEL)
+            self.space = embedding_space_id(EMBED_MODEL, self.embedder.get_sentence_embedding_dimension())
             self.medtok = AutoTokenizer.from_pretrained(MED_MODEL)
             self.med = AutoModelForSequenceClassification.from_pretrained(MED_MODEL).to(self.device).eval()
             if self.med.config.num_labels != 1:
@@ -228,7 +229,8 @@ class EvidenceEngine:
     def query(self, raw_claim: object) -> dict:
         claim = validate_claim(raw_claim)
         vec = self.embedder.encode([claim], normalize_embeddings=True, show_progress_bar=False)[0].tolist()
-        vectors = self.db.search_approx(COLLECTION, vec, limit=self.args.pool, ef_search=self.args.ef_search)
+        vectors = self.db.search_approx(COLLECTION, vec, limit=self.args.pool, ef_search=self.args.ef_search,
+                                        embedding_space=self.space)
         keywords = self.db.search_keyword(COLLECTION, claim, limit=self.args.pool)
         candidates = rrf([v['id'] for v in vectors], [v['id'] for v in keywords])[:self.args.rerank_budget]
         text_by_id = {str(x['id']): x['text'] for x in (vectors + keywords)}

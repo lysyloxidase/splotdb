@@ -126,6 +126,15 @@ def _unit_embedding(embedding: Iterable[float], dimensions: int) -> bytes:
     return struct.pack(f"<{dimensions}f", *(v / length for v in scaled))
 
 
+def embedding_space_id(model: str, dimensions: int, normalize: bool = True) -> str:
+    """Canonical embedding-space identifier shared by index writers and query readers."""
+    if not isinstance(model, str) or not model.strip():
+        raise ValueError("model must be a non-empty string")
+    if isinstance(dimensions, bool) or not isinstance(dimensions, int) or dimensions < 1:
+        raise ValueError("dimensions must be a positive integer")
+    return f"{model.strip()}#dim={dimensions};norm={'l2' if normalize else 'none'}"
+
+
 def _unpack(blob: bytes, dimensions: int) -> tuple[float, ...]:
     return struct.unpack(f"<{dimensions}f", blob)
 

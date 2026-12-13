@@ -22,7 +22,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from sentence_transformers import SentenceTransformer
-from splotdb import SplotDB
+from splotdb import SplotDB, embedding_space_id
 
 
 DATASET = Path("data/nfcorpus")
@@ -166,9 +166,10 @@ def main():
         if not status["fresh"]:
             raise RuntimeError("HNSW index is stale or missing; stop instead of silently changing baselines")
 
+        space = embedding_space_id(MODEL, db.dimensions(COLLECTION))
         methods = {
             "HNSW": lambda vector, text: db.search_approx(
-                COLLECTION, vector, limit=K, ef_search=EF_SEARCH
+                COLLECTION, vector, limit=K, ef_search=EF_SEARCH, embedding_space=space
             ),
             "BM25": lambda vector, text: db.search_keyword(
                 COLLECTION, text, limit=K
@@ -179,6 +180,7 @@ def main():
                 graph_weight=0.0,
                 expand_graph=False,
                 ef_search=EF_SEARCH,
+                embedding_space=space,
             ),
             "HYBRID_BALANCED": lambda vector, text: db.search_hybrid(
                 COLLECTION, vector, text, limit=K,
@@ -186,6 +188,7 @@ def main():
                 graph_weight=0.0,
                 expand_graph=False,
                 ef_search=EF_SEARCH,
+                embedding_space=space,
             ),
             "HYBRID_GUARD_1": lambda vector, text: db.search_hybrid(
                 COLLECTION, vector, text, limit=K,
@@ -194,6 +197,7 @@ def main():
                 graph_weight=0.0,
                 expand_graph=False,
                 ef_search=EF_SEARCH,
+                embedding_space=space,
             ),
         }
 

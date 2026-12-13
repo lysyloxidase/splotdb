@@ -137,11 +137,12 @@ def text_for_embedding(article: dict) -> str:
 
 
 def ensure_index(db, documents, model) -> None:
+    from splotdb import embedding_space_id
     INDEX_ROOT.mkdir(parents=True, exist_ok=True)
     dimensions = model.get_sentence_embedding_dimension()
     if not isinstance(dimensions, int) or dimensions < 1:
         raise RuntimeError("Embedding model did not expose a valid vector dimension")
-    db.create_collection(COLLECTION, dimensions)
+    db.create_collection(COLLECTION, dimensions, embedding_space=embedding_space_id(MODEL_NAME, dimensions))
 
     current_spec = {
         "corpus_sha256": checksum(DATASET_DIR / "corpus.jsonl"),
@@ -181,7 +182,7 @@ def ensure_index(db, documents, model) -> None:
                                show_progress_bar=True)
         for i, (document_id, text, vector) in enumerate(zip(missing_ids, texts, vectors), 1):
             db.upsert(COLLECTION, document_id, text, vector.tolist(),
-                      {"source": "BEIR/SciFact"})
+                      {"source": "BEIR/SciFact"}, embedding_space=embedding_space_id(MODEL_NAME, dimensions))
             if i % 250 == 0 or i == len(missing_ids):
                 print(f"Indexed {i}/{len(missing_ids)} articles", flush=True)
 
@@ -232,17 +233,20 @@ def summarize(rows: list[dict], method: str) -> dict:
 
 
 def measure_methods(db, queries, qrels, query_ids, vectors):
+    from splotdb import embedding_space_id
+    # The space of the query vectors, checked by the database against the indexed collection.
+    space = embedding_space_id(MODEL_NAME, len(vectors[0])) if vectors else None
     methods = {
         "HNSW": lambda vector, text: db.search_approx(
-            COLLECTION, vector, limit=K, ef_search=EF_SEARCH),
+            COLLECTION, vector, limit=K, ef_search=EF_SEARCH, embedding_space=space),
         "BM25": lambda vector, text: db.search_keyword(
             COLLECTION, text, limit=K),
         "HYBRID_70_30": lambda vector, text: db.search_hybrid(
             COLLECTION, vector, text, limit=K, vector_weight=0.7,
-            graph_weight=0.0, expand_graph=False, ef_search=EF_SEARCH),
+            graph_weight=0.0, expand_graph=False, ef_search=EF_SEARCH, embedding_space=space),
         "HYBRID_50_50": lambda vector, text: db.search_hybrid(
             COLLECTION, vector, text, limit=K, vector_weight=0.5,
-            graph_weight=0.0, expand_graph=False, ef_search=EF_SEARCH),
+            graph_weight=0.0, expand_graph=False, ef_search=EF_SEARCH, embedding_space=space),
     }
     for name, fn in methods.items():
         for i in range(min(3, len(query_ids))):

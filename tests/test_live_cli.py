@@ -33,6 +33,7 @@ class LiveCliTests(unittest.TestCase):
             engine.args = SimpleNamespace(pool=10, ef_search=128, rerank_budget=10,
                 top_docs=5, sentences=3, batch_size=8, max_length=256, threshold=.5)
             engine.embedder = Mock()
+            engine.space = 'sentence-transformers/all-MiniLM-L6-v2#dim=2;norm=l2'
             engine.embedder.encode.return_value = [Mock(tolist=lambda: [1., 0.])]
             engine.med = engine.medtok = engine.torch = engine.det = engine.dettok = object()
             engine.stance = engine.stancetok = object()
