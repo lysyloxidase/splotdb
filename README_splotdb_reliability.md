@@ -1,8 +1,8 @@
 # SplotDB Reliability & Evidence Evaluation v0.1
 
-Cel: przetestować, jak ostrożniejsze, **z góry ustalone** reguły decyzji zmieniają ryzyko fałszywego SUPPORT i odsetek wstrzymanych rozstrzygnięć. Bez ponownego uruchamiania modeli, treningu, zmieniania oryginalnych wyników i zapisu do SQLite.
+Goal: to test how more cautious, **pre-specified** decision rules change the risk of a false SUPPORT and the share of withheld rulings. Without re-running models, training, changing the original results or writing to SQLite.
 
-## Instalacja
+## Installation
 
 ```bash
 cd ~/Desktop/splotdb_project
@@ -10,7 +10,7 @@ unzip -o ~/Downloads/splotdb_reliability_v01.zip -d .
 python -m unittest discover -s tests -p 'test_scifact_reliability.py' -v
 ```
 
-## Uruchomienie na Twoim eksperymencie Top-5
+## Running on your Top-5 experiment
 
 ```bash
 python benchmarks/scifact_reliability_audit.py \
@@ -18,25 +18,25 @@ python benchmarks/scifact_reliability_audit.py \
   --per-claim runs/scifact_e2e_20261122_154716/per_claim.csv
 ```
 
-Skrypt zapisze nowy katalog `runs/scifact_reliability_...` z:
+The script will write a new directory `runs/scifact_reliability_...` with:
 
-- `summary.json` — wyniki wszystkich z góry zdefiniowanych polityk.
-- `risk_coverage.csv` — porównanie ryzyka fałszywego SUPPORT, pokrycia, recall REFUTE oraz liczby `UNCERTAIN`.
-- `per_doc_policy_comparison.csv` — predykcje dla wszystkich 1500 par.
-- `manual_review_queue.csv` — P0: REFUTE błędnie SUPPORT, P1: brak adnotowanego dowodu błędnie SUPPORT, P2: nieocenione publikacje z SUPPORT, P3: pominięte SUPPORT. Kolumny do ręcznej adnotacji są puste.
+- `summary.json` — results of all pre-defined policies.
+- `risk_coverage.csv` — comparison of false-SUPPORT risk, coverage, REFUTE recall and the number of `UNCERTAIN`.
+- `per_doc_policy_comparison.csv` — predictions for all 1500 pairs.
+- `manual_review_queue.csv` — P0: REFUTE wrongly SUPPORT, P1: no annotated evidence wrongly SUPPORT, P2: unjudged publications with SUPPORT, P3: missed SUPPORT. The columns for manual annotation are empty.
 
-## Definicje i ograniczenia
+## Definitions and limitations
 
-`baseline`: oryginalne zachowanie systemu, bez `UNCERTAIN`.
+`baseline`: the original behaviour of the system, without `UNCERTAIN`.
 
-`cautious` i `strict`: dwie **heurystyczne**, ustalone wcześniej polityki. Zwrot `UNCERTAIN` to jawne wstrzymanie się od rozstrzygnięcia, nie jest synonimem `INSUFFICIENT_EVIDENCE`. Warunki obejmują próg detektora oraz warunek relacji SUPPORT/REFUTE, liczony na podstawie obu niekalibrowanych wyników modelu stance.
+`cautious` and `strict`: two **heuristic**, previously fixed policies. Returning `UNCERTAIN` is an explicit abstention from a ruling; it is not a synonym for `INSUFFICIENT_EVIDENCE`. The conditions include a detector threshold and a SUPPORT/REFUTE relation condition, computed from both uncalibrated scores of the stance model.
 
-**UWAGA:** liczby wyrażone jako p_* nie są zweryfikowanym prawdopodobieństwem prawdziwości. Zaostrzenie progu może zwiększyć precyzję kosztem recall i liczby wstrzymanych decyzji. Nie wolno wybierać najlepszych progów na podstawie przedstawionych wyników `dev` i traktować tego jako walidacji.
+**WARNING:** numbers expressed as p_* are not a verified probability of truth. Tightening a threshold may increase precision at the cost of recall and the number of withheld decisions. You must not pick the best thresholds based on the presented `dev` results and treat that as validation.
 
-Na SciFact `dev` nie ma kompletnych etykiet dla większości publikacji zwróconych przez retriever. `UNJUDGED` nie jest etykietą negatywną. Wyniki na parach z adnotacjami nie są gwarancją jakości na pozostałych parach. Model klasyfikuje relację twierdzenie–konkretny abstrakt, nie rozstrzyga prawdziwości twierdzenia globalnie.
+On SciFact `dev` there are no complete labels for most publications returned by the retriever. `UNJUDGED` is not a negative label. Results on annotated pairs are no guarantee of quality on the remaining pairs. The model classifies the relation between a claim and a specific abstract; it does not rule on the truth of the claim globally.
 
-**Co dalej:** ręcznie ocenić (z oryginalnymi abstraktami) reprezentatywną, losową próbę publikacji `UNJUDGED`, a także wszystkie błędy P0. Następnie zamrozić politykę i przeprowadzić niezależną ewaluację na nieużywanym dotychczas zbiorze. Nie tworzyć zweryfikowanych relacji grafowych bez ludzkiej weryfikacji.
+**Next steps:** manually assess (with the original abstracts) a representative, random sample of `UNJUDGED` publications, as well as all P0 errors. Then freeze the policy and carry out an independent evaluation on a previously unused dataset. Do not create verified graph relations without human verification.
 
-## Gotowe wyniki
+## Ready-made results
 
-W ZIP znajdują się także raporty utworzone z Twojego wcześniejszego przebiegu Top-5: `reports/scifact_top5_reliability/`. Te dane można analizować od razu, bez ponownego uruchamiania eksperymentu na Macu. Na 280 ocenionych parach polityki baseline/cautious/strict dają odpowiednio 30/11/5 błędnych SUPPORT; jednocześnie łączny sukces na 188 twierdzeniach spada 122/103/89. **Nie wolno wybierać jednej z polityk na podstawie tych wyników jako finalnie zwalidowanej**.
+The ZIP also contains reports created from your earlier Top-5 run: `reports/scifact_top5_reliability/`. This data can be analysed right away, without re-running the experiment on the Mac. On 280 judged pairs, the baseline/cautious/strict policies give 30/11/5 wrong SUPPORT respectively; at the same time, overall success on 188 claims drops 122/103/89. **You must not pick one of the policies based on these results as finally validated**.

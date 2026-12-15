@@ -1,8 +1,8 @@
 # SplotDB Clinical Evidence v0.1
 
-Lokalne, **niewalidowane** wzbogacenie wyników PubMed o typ publikacji i ograniczenia interpretacji. Wykorzystuje metadane `publication_types` zapisane już przez importer v0.1. Jeśli brak szczegółowych metadanych, stosuje proste reguły z tytułu/abstraktu, oznaczone `TITLE_ABSTRACT_HEURISTIC`. To nie jest ocena GRADE, ocena ryzyka biasu, walidacja wyniku klinicznego ani rozstrzyganie prawdziwości tezy.
+A local, **unvalidated** enrichment of PubMed results with the publication type and interpretation limitations. It uses the `publication_types` metadata already stored by the v0.1 importer. If detailed metadata are missing, it applies simple rules on the title/abstract, marked `TITLE_ABSTRACT_HEURISTIC`. This is not a GRADE assessment, a risk-of-bias assessment, validation of a clinical outcome, or a ruling on the truth of a claim.
 
-## 1. Instalacja
+## 1. Installation
 
 ```bash
 cd ~/Desktop/splotdb_project
@@ -10,7 +10,7 @@ unzip -o ~/Downloads/splotdb_clinical_evidence_v01.zip -d .
 python -m unittest discover -s tests -p 'test_splotdb_clinical_evidence_v01.py' -v
 ```
 
-## 2. Audyt metadanych całego lokalnego korpusu — bez modeli
+## 2. Metadata audit of the whole local corpus — without models
 
 ```bash
 python tools/splotdb_clinical_evidence_v01.py \
@@ -18,16 +18,16 @@ python tools/splotdb_clinical_evidence_v01.py \
   --output runs/pubmed_clinical_audit_v01
 ```
 
-Sprawdź `runs/pubmed_clinical_audit_v01/summary.json` i `publication_designs.csv`. Jeśli katalog istnieje, użyj nowej nazwy output zamiast nadpisywania wyników.
+Check `runs/pubmed_clinical_audit_v01/summary.json` and `publication_designs.csv`. If the directory exists, use a new output name instead of overwriting the results.
 
-## 3. Lokalna wersja Live Evidence z typem publikacji
+## 3. Local version of Live Evidence with publication type
 
 ```bash
 python tools/splotdb_live_clinical_v01.py --prepare-only
 python tools/splotdb_live_clinical_v01.py --serve --device mps
 ```
 
-Otwórz **http://127.0.0.1:8767**. Pozostaw dotychczasowy interfejs `8766` bez zmian. Albo wykonaj pojedyncze zapytanie z terminala:
+Open **http://127.0.0.1:8767**. Leave the existing `8766` interface unchanged. Or run a single query from the terminal:
 
 ```bash
 python tools/splotdb_live_clinical_v01.py \
@@ -35,10 +35,10 @@ python tools/splotdb_live_clinical_v01.py \
   --device mps
 ```
 
-## Co jest dodane do odpowiedzi?
+## What is added to the response?
 
-Dla każdego dokumentu: `clinical_evidence.design`, `design_basis`, `publication_types_source`, `flags`, `claim_scope`, `clinical_effect_status=NOT_ASSESSED`. Stan referencyjny niezmiennie `NOT_ANNOTATED`; stare predykcje modelu nie są nadpisywane. Źródło SQLite jest otwierane przez dotychczasowy Live PubMed jako tymczasowy snapshot. Nie modyfikujemy indeksu ani modeli.
+For each document: `clinical_evidence.design`, `design_basis`, `publication_types_source`, `flags`, `claim_scope`, `clinical_effect_status=NOT_ASSESSED`. The reference state is invariably `NOT_ANNOTATED`; old model predictions are not overwritten. The SQLite source is opened by the existing Live PubMed as a temporary snapshot. We do not modify the index or the models.
 
-**Ograniczenia:** kategorie pochodzące z tekstu są heurystykami. Typ `Review` nie dowodzi jakości przeglądu ani niezależności cytowanych badań. Typ `Clinical Trial` nie gwarantuje prawidłowej randomizacji, braku biasu, istotności wyniku ani wyleczenia. Samo pojawienie się słowa `cure` nie jest dowodem. W przypadku ocen klinicznych wymagane są jawne punkty końcowe, porównanie grup, populacja, metodyka i kontrola źródła/full-text. Wyniki mogą się zdezaktualizować po wycofaniu/korekcie publikacji.
+**Limitations:** categories derived from the text are heuristics. The `Review` type does not prove the quality of the review or the independence of the cited studies. The `Clinical Trial` type does not guarantee proper randomisation, absence of bias, significance of the result, or a cure. The mere appearance of the word `cure` is not evidence. Clinical assessments require explicit endpoints, a group comparison, the population, the methodology and a check of the source/full-text. Results may become outdated after a publication is retracted/corrected.
 
-**Bezpieczeństwo:** API działa lokalnie na `127.0.0.1`. Nie wystawiaj serwera publicznie; nie wykorzystuj predykcji do decyzji klinicznych. Zawiera ten sam nieskalibrowany checkpoint co wcześniejszy pilot. Powodzenie testów jednostkowych nie oznacza sprawdzenia całej inferencji na Macu.
+**Security:** the API runs locally on `127.0.0.1`. Do not expose the server publicly; do not use the predictions for clinical decisions. It contains the same uncalibrated checkpoint as the earlier pilot. Passing unit tests does not mean the whole inference has been checked on a Mac.

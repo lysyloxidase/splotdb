@@ -171,7 +171,7 @@ def main(argv=None):
     if not doc_ids or not query_ids:
         raise ValueError('Empty corpus or no matched query/qrels pairs')
 
-    # 2. Jeden model embeddingowy dla wszystkich baz
+    # 2. One embedding model for all databases
     model_name = args.model
     model = SentenceTransformer(model_name, revision=args.revision, local_files_only=args.offline)
 
@@ -276,7 +276,7 @@ def main(argv=None):
     ))
 
 
-    # 6. Qdrant - lokalny tryb pamięciowy
+    # 6. Qdrant - local in-memory mode
     qdrant = QdrantClient(":memory:")
 
     try:
@@ -325,7 +325,7 @@ def main(argv=None):
         ))
 
 
-        # 7. Zapis wyników
+        # 7. Save results
         with open(
             run_dir / "results.csv",
             "w",
@@ -339,7 +339,7 @@ def main(argv=None):
             writer.writeheader()
             writer.writerows(results)
 
-        print("Wyniki zapisane w:", run_dir / "results.csv")
+        print("Results saved to:", run_dir / "results.csv")
     finally:
         qdrant.close()
 

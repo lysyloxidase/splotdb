@@ -23,6 +23,7 @@ try {
     window.pick=async k=>{await wait(10);const b=[...document.querySelectorAll('#tool button')].find(x=>x.dataset.kind===k);if(!b)throw new Error('toolbar missing');b.click()};
     window.cur=()=>JSON.parse(localStorage.getItem(KEY)).papers['o'+item().order];
     const res={};
+    // Non-ASCII initials on purpose: the export filename must keep Unicode letters.
     document.getElementById('reviewer').value='Łó';document.getElementById('reviewer').dispatchEvent(new Event('input'));
     // Calibration paper 1: stale selection must not leak into another paper.
     sel(0,0,4);await wait(10);const leftOpen=document.getElementById('tool').style.display;
@@ -60,7 +61,7 @@ try {
     // A structurally broken backup is refused without touching state.
     const before=localStorage.getItem(KEY);alerts.length=0;
     await document.getElementById('importFile').onchange({target:{files:[new File([JSON.stringify({v:2,packet:H.packet_sha256,papers:{}})],'b.json')],value:'x'}});
-    res.badImportRefused=localStorage.getItem(KEY)===before&&alerts.some(a=>a.includes('niekompletna'));
+    res.badImportRefused=localStorage.getItem(KEY)===before&&alerts.some(a=>a.includes('incomplete'));
     // Keyboard path: focus calibration paper 2 text and place the caret at the start (CDP sends the keys next).
     document.querySelector('[data-task="CALIBRATION"]').click();document.querySelector('#map button[data-k="1"]').click();
     const box=document.querySelector('.text[data-sec="0"]');box.focus();const r=document.createRange();const tn=document.createTreeWalker(box,NodeFilter.SHOW_TEXT).nextNode();r.setStart(tn,0);r.collapse(true);getSelection().removeAllRanges();getSelection().addRange(r);

@@ -10,7 +10,7 @@ python -m unittest discover -s tests -p 'test_healthver_manual_review.py' -v
 open tools/healthver_manual_review_60.html
 ```
 
-The HTML is standalone, works offline, uses no Python packages, and does **not** send data anywhere. It saves locally in browser localStorage, if enabled. Use the "Eksportuj oceny (CSV)" button periodically. Review all 60 cases and export the file at the end. The first view deliberately **hides** the HealthVer gold annotation, model predictions and the selected passage to minimize anchoring. These are revealed only after saving the initial review. Cases are in a fixed shuffled order.
+The HTML is standalone, works offline, uses no Python packages, and does **not** send data anywhere. It saves locally in browser localStorage, if enabled. Use its CSV export button periodically (the locally built page currently has Polish button labels; the exported CSV columns are what the summarizer reads). Review all 60 cases and export the file at the end. The first view deliberately **hides** the HealthVer gold annotation, model predictions and the selected passage to minimize anchoring. These are revealed only after saving the initial review. Cases are in a fixed shuffled order.
 
 Evaluate only the relation between **the quoted claim and the complete abstract**, not whether the medical claim is true in the world. `INSUFFICIENT_EVIDENCE` means this abstract does not contain sufficient direct evidence; `UNDETERMINABLE` means you cannot responsibly adjudicate the text. In particular, mere mention of the topic or co-occurrence does not suffice for SUPPORT or REFUTE. Assess whether purported evidence is direct and contextually adequate. When doubtful, explain briefly in the notes.
 

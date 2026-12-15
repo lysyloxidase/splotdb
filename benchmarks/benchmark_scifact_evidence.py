@@ -248,7 +248,7 @@ def main():
             if scores['support']:
                 print(f'  {label}: n={scores["support"]}, F1={scores["f1"]:.4f}', flush=True)
     (output_dir / 'summary.json').write_text(json.dumps(output_json, ensure_ascii=False, indent=2), encoding='utf-8')
-    print(f'Wyniki zapisano w: {output_dir}', flush=True)
+    print(f'Results saved to: {output_dir}', flush=True)
 
 
 if __name__ == '__main__':

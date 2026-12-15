@@ -58,32 +58,32 @@ class TestIdentity(Fixture):
         # Old code: only len(corpus)==5183 -> accepted a DB with none of these ids.
         docs=[doc(i) for i in range(5183)]
         rows=[(900000+i,mod.corpus_index_text(d)) for i,d in enumerate(docs)]
-        with self.assertRaisesRegex(RuntimeError,r'Brak w bazie: 5183 \[0, 1, 2, 3, 4 \.\.\. \(\+5178\)\].*nadmiarowe w bazie: 5183 \[900000'):
+        with self.assertRaisesRegex(RuntimeError,r'Missing from DB: 5183 \[0, 1, 2, 3, 4 \.\.\. \(\+5178\)\].*extra in DB: 5183 \[900000'):
             self.engine(self.build(docs,rows))
 
     def test_partial_mismatch_lists_ids(self):
         docs=[doc(i) for i in (1,2,3)]
         rows=[(1,mod.corpus_index_text(docs[0])),(2,mod.corpus_index_text(docs[1])),(77,'z')]
-        with self.assertRaisesRegex(RuntimeError,r'Brak w bazie: 1 \[3\]; nadmiarowe w bazie: 1 \[77\]'):
+        with self.assertRaisesRegex(RuntimeError,r'Missing from DB: 1 \[3\]; extra in DB: 1 \[77\]'):
             self.engine(self.build(docs,rows))
 
     def test_same_ids_text_drift_rejected(self):
         docs=[doc(i) for i in (1,2,3)]
         rows=[(d['doc_id'],mod.corpus_index_text(d)) for d in docs]; rows[1]=(2,'Title 2\nDifferent text.')
-        with self.assertRaisesRegex(RuntimeError,r'różni się.*1 dokumentów \[2\]'):
+        with self.assertRaisesRegex(RuntimeError,r'differs.*1 documents \[2\]'):
             self.engine(self.build(docs,rows))
 
     def test_duplicate_corpus_ids_rejected(self):
         docs=[doc(1),doc(2),doc(2,'Other')]
-        with self.assertRaisesRegex(RuntimeError,'Zduplikowane'):
+        with self.assertRaisesRegex(RuntimeError,'Duplicate doc_id'):
             self.engine(self.build(docs,[(d['doc_id'],mod.corpus_index_text(d)) for d in docs[:2]]))
 
     def test_identity_ok_non_scifact_count_only_warns(self):
-        # Old code raised "wymaga 5183" here; the count is now informative only.
+        # Old code raised "requires 5183" here; the count is now informative only.
         docs=[doc(i) for i in (10,20,30)]
         e,err=self.engine(self.build(docs,[(d['doc_id'],mod.corpus_index_text(d)) for d in docs]))
         self.assertEqual(e.identity['documents'],3)
-        self.assertIn('UWAGA: 3 abstraktów',err)
+        self.assertIn('WARNING: 3 abstracts',err)
         self.assertIsNone(e.identity['manifest'])
         self.assertEqual(e.identity['corpus_sha256'],hashlib.sha256(e.args.corpus.read_bytes()).hexdigest())
 
@@ -104,11 +104,11 @@ class TestManifest(Fixture):
         self.assertTrue(e.identity['manifest'].endswith('index_manifest.json'))
 
     def test_index_corpus_hash_mismatch(self):
-        with self.assertRaisesRegex(RuntimeError,'nie zgadza się z corpus_sha256'):
+        with self.assertRaisesRegex(RuntimeError,'does not match corpus_sha256'):
             self.engine(self.ok({'corpus_sha256':'0'*64,'documents':2}))
 
     def test_index_corpus_unavailable(self):
-        with self.assertRaisesRegex(RuntimeError,'niedostępny'):
+        with self.assertRaisesRegex(RuntimeError,'unavailable'):
             self.engine(self.ok({'corpus_sha256':'0'*64},index_corpus=None))
 
     def test_loaded_corpus_is_manifest_file(self):
@@ -123,7 +123,7 @@ class TestManifest(Fixture):
             self.engine(self.ok({'query_corpus_sha256':'0'*64}))
 
     def test_manifest_document_count_mismatch(self):
-        with self.assertRaisesRegex(RuntimeError,'documents=5183, baza ma 2'):
+        with self.assertRaisesRegex(RuntimeError,'documents=5183, DB has 2'):
             self.engine(self.ok({'documents':5183}))
 
     def test_explicit_manifest_path(self):
@@ -138,13 +138,13 @@ class TestReportedCount(Fixture):
         docs=[doc(i) for i in (1,2)];args=self.build(docs,[(d['doc_id'],mod.corpus_index_text(d)) for d in docs])
         for bad in (self.dir/'typo_manifest.json',self.dir):
             args.manifest=bad
-            with self.subTest(bad),self.assertRaisesRegex(RuntimeError,'nie istnieje lub nie jest plikiem'):self.engine(args)
+            with self.subTest(bad),self.assertRaisesRegex(RuntimeError,'does not exist or is not a file'):self.engine(args)
         args.manifest=None;e,_=self.engine(args);self.assertIsNone(e.identity['manifest'])  # default location may be absent
 
     def test_bad_manifest_content_is_reported(self):
         docs=[doc(i) for i in (1,2)];rows=[(d['doc_id'],mod.corpus_index_text(d)) for d in docs]
         args=self.build(docs,rows);m=args.db.parent/'index_manifest.json'
-        for text,msg in (('{not json','poprawnym JSON'),('[1]','obiektem JSON'),('{"documents": "2"}','liczbą całkowitą'),('{"documents": true}','liczbą całkowitą')):
+        for text,msg in (('{not json','not valid JSON'),('[1]','must be a JSON object'),('{"documents": "2"}','must be an integer'),('{"documents": true}','must be an integer')):
             m.write_text(text)
             with self.subTest(text),self.assertRaisesRegex(RuntimeError,msg):self.engine(args)
 
@@ -163,8 +163,8 @@ class TestReportedCount(Fixture):
             mod.main(['--prepare-only','--db',str(args.db),'--corpus',str(args.corpus),
                       '--detector',str(args.detector),'--stance',str(args.stance),
                       '--index-corpus',str(args.index_corpus)])
-        self.assertIn('3 abstraktów (zgodne z bazą)',out.getvalue())
-        self.assertNotIn('5183 abstraktów',out.getvalue())
+        self.assertIn('3 abstracts (match the DB)',out.getvalue())
+        self.assertNotIn('5183 abstracts',out.getvalue())
         e,_=self.engine(args)
         handler=mod.server_handler(e)
         h=handler.__new__(handler); h.path='/api/health'; sent={}

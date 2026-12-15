@@ -21,6 +21,7 @@ class BrowserTests(unittest.TestCase):
             for key in ('toolHiddenAfterNav','noStatsConfirmed','recallSecondLocked','duplicateRefused','earlyCompleteRefused','retracted','firstCompleted','secondUnlocked','skipped',
                         'reopenDeclined','sameVerdictNoop','precisionCompleted','badImportRefused','textUnchanged','keyboardMark','readOnly','readOnlyNoWrite'):
                 self.assertTrue(r[key],key)
+            # 'Łó' is deliberate non-ASCII test data (set by the e2e driver): the export filename must keep Unicode letters.
             self.assertEqual(r['errs'],[]);self.assertIn('Łó',r['filename'])
             report,joined,_=s.summarize(PACKET,[Path(d)/'export.csv'])
             rec=report['reviewers']['Łó']['recall']

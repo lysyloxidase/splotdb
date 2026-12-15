@@ -29,15 +29,15 @@ REQUIRED = {
 
 def read_records(path: Path) -> list[dict[str, str]]:
     if not path.is_file():
-        raise FileNotFoundError(f'Brak pliku wejściowego: {path}')
+        raise FileNotFoundError(f'Input file not found: {path}')
     with path.open(encoding='utf-8-sig', newline='') as f:
         r = csv.DictReader(f)
         missing = REQUIRED - set(r.fieldnames or [])
         if missing:
-            raise ValueError(f'Brak wymaganych kolumn: {sorted(missing)}')
+            raise ValueError(f'Missing required columns: {sorted(missing)}')
         data = list(r)
     if not data:
-        raise ValueError('Pusty plik CSV.')
+        raise ValueError('Empty CSV file.')
     return data
 
 
@@ -47,7 +47,7 @@ def validate_and_map(raw: list[dict[str, str]]) -> list[dict]:
     for i, r in enumerate(raw, 2):
         pair = (r['claim_id'].strip(), r['doc_id'].strip())
         if not all(pair) or pair in seen:
-            raise ValueError(f'Brak lub duplikat claim_id/doc_id w wierszu {i}: {pair}')
+            raise ValueError(f'Missing or duplicate claim_id/doc_id in row {i}: {pair}')
         seen.add(pair)
         source = r['source_annotation_status'].strip()
         reference = r['semantic_reference_label'].strip()
@@ -55,38 +55,38 @@ def validate_and_map(raw: list[dict[str, str]]) -> list[dict]:
         verified = r['source_verified'].strip()
         judged = r['is_semantically_judged'].strip()
         if verified != 'YES':
-            raise ValueError(f'Źródło bez zweryfikowanego pochodzenia: {pair}')
+            raise ValueError(f'Source without verified provenance: {pair}')
         if source not in SOURCE_STATES or reference not in REFERENCE_LABELS:
-            raise ValueError(f'Nieznane statusy etykiet: {pair}')
+            raise ValueError(f'Unknown label statuses: {pair}')
         if source == 'EXPLICIT_EVIDENCE':
             if reference not in {'SUPPORT', 'REFUTE'} or judged != 'YES' or reference != benchmark:
-                raise ValueError(f'Niespójna jawna adnotacja: {pair}')
+                raise ValueError(f'Inconsistent explicit annotation: {pair}')
         else:
             if reference != 'NOT_ANNOTATED' or judged != 'NO' or benchmark != 'INSUFFICIENT_EVIDENCE':
-                raise ValueError(f'Brak jawnej adnotacji nie może być semanticznym NEI: {pair}')
+                raise ValueError(f'Missing explicit annotation cannot be a semantic NEI: {pair}')
         p = {}
         for name in MODELS:
             value = r[name].strip()
             if value not in PREDICTIONS:
-                raise ValueError(f'Nieznana predykcja {name}={value}: {pair}')
+                raise ValueError(f'Unknown prediction {name}={value}: {pair}')
             p[name] = value
         try:
             score = float(r['p_evidence_uncalibrated'])
         except (ValueError, TypeError):
-            raise ValueError(f'Niepoprawny score detektora: {pair}') from None
+            raise ValueError(f'Invalid detector score: {pair}') from None
         if not math.isfinite(score) or not 0 <= score <= 1:
-            raise ValueError(f'Score poza zakresem [0, 1]: {pair}')
+            raise ValueError(f'Score outside range [0, 1]: {pair}')
         if r['evidence_score_type'].strip() != 'UNCALIBRATED_MODEL_SCORE':
-            raise ValueError(f'Nieznana semantyka score: {pair}')
+            raise ValueError(f'Unknown score semantics: {pair}')
         if not r['claim'].strip() or not r['abstract'].strip() or not r['selected_text'].strip():
-            raise ValueError(f'Brak tekstu źródłowego: {pair}')
+            raise ValueError(f'Missing source text: {pair}')
         review = ('EXPLICIT_REFUTE_AS_SUPPORT' if reference == 'REFUTE' and p['new_selected'] == 'SUPPORT' else
                   'UNANNOTATED_SUPPORT_PREDICTION' if reference == 'NOT_ANNOTATED' and p['new_selected'] == 'SUPPORT' else
                   'EXPLICIT_DISAGREEMENT' if source == 'EXPLICIT_EVIDENCE' and p['new_selected'] != reference else
                   'UNANNOTATED_OTHER' if source != 'EXPLICIT_EVIDENCE' else 'EXPLICIT_MATCH')
         item = {
             'claim_id': pair[0], 'doc_id': pair[1],
-            'claim': r['claim'], 'title': r['title'] or '(brak tytułu)',
+            'claim': r['claim'], 'title': r['title'] or '(no title)',
             'abstract': r['abstract'], 'selected_text': r['selected_text'],
             'selected_sentence_ids': r['selected_sentence_ids'],
             'source_annotation_status': source,
@@ -124,8 +124,8 @@ def summarize(items: list[dict], sha: str) -> dict:
 
 
 TEMPLATE = r'''<!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SplotDB — dowody i pochodzenie etykiet</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SplotDB — evidence and label provenance</title>
 <style>
 :root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#e7edf5;background:#0e1420;color-scheme:dark}
 *{box-sizing:border-box}body{margin:0}header{background:#131d2c;border-bottom:1px solid #314052;padding:24px max(20px,calc((100vw - 1120px)/2))}
@@ -147,19 +147,19 @@ small,.muted{color:#b6c3d7}p{line-height:1.65}.excerpt{border-left:3px solid #5e
 footer{margin-top:22px;color:#b6c3d7;font-size:13px;line-height:1.6}
 @media(max-width:730px){.stats{grid-template-columns:repeat(2,1fr)}.controls{flex-direction:column}header{padding:20px}}
 </style></head><body>
-<header><h1>SplotDB · przegląd dowodów</h1><p class="subtitle">Lokalny audyt przewidywań i pochodzenia etykiet · HealthVer · bez ponownego uruchamiania modeli</p></header>
+<header><h1>SplotDB · evidence review</h1><p class="subtitle">Local audit of predictions and label provenance · HealthVer · no model re-runs</p></header>
 <main>
-<div class="warning"><strong>Ograniczenie epistemiczne:</strong> predykcja SUPPORT/REFUTE nie jest zweryfikowanym faktem naukowym. „NOT_ANNOTATED” oznacza brak jawnej adnotacji, a nie brak dowodu. Score detektora nie jest skalibrowanym prawdopodobieństwem. Dane HealthVer test były już analizowane i nie są nietkniętym testem.</div>
-<section class="stats" aria-label="Zestawienie"><div class="stat"><span>Pary</span><strong id="stat-total"></strong></div><div class="stat"><span>Jawne SUPPORT/REFUTE</span><strong id="stat-explicit"></strong></div><div class="stat"><span>Brak adnotacji dowodu</span><strong id="stat-unknown"></strong></div><div class="stat"><span>Unannotated → przewidywany SUPPORT</span><strong id="stat-usp"></strong></div></section>
-<section class="controls" aria-label="Filtry">
-<label>Model / polityka<select id="model"><option value="new_selected">Stance v0.3</option><option value="old_selected">Poprzedni Stance</option><option value="new_uncertain">Stance v0.3 + UNCERTAIN</option></select></label>
-<label>Adnotacja źródłowa<select id="source"><option value="all">Wszystkie</option><option value="EXPLICIT_EVIDENCE">Jawne SUPPORT/REFUTE</option><option value="CITED_NO_EVIDENCE_ANNOTATION">Bez jawnej adnotacji</option></select></label>
-<label>Przewidywanie<select id="prediction"><option value="all">Wszystkie</option><option>SUPPORT</option><option>REFUTE</option><option>INSUFFICIENT_EVIDENCE</option><option>UNCERTAIN</option></select></label>
-<label>Ocena względem adnotacji<select id="match"><option value="all">Wszystkie</option><option value="disagreement">Rozbieżne (jawne etykiety)</option><option value="matched">Zgodne (jawne etykiety)</option><option value="unannotated">Nieoceniane</option></select></label>
-<label>Wyszukiwanie<input id="search" placeholder="ID, twierdzenie, tytuł lub abstrakt" type="search" aria-label="Szukaj"></label>
+<div class="warning"><strong>Epistemic limitation:</strong> a SUPPORT/REFUTE prediction is not a verified scientific fact. “NOT_ANNOTATED” means no explicit annotation, not absence of evidence. The detector score is not a calibrated probability. The HealthVer test data have already been inspected and are not an untouched test set.</div>
+<section class="stats" aria-label="Summary"><div class="stat"><span>Pairs</span><strong id="stat-total"></strong></div><div class="stat"><span>Explicit SUPPORT/REFUTE</span><strong id="stat-explicit"></strong></div><div class="stat"><span>No evidence annotation</span><strong id="stat-unknown"></strong></div><div class="stat"><span>Unannotated → predicted SUPPORT</span><strong id="stat-usp"></strong></div></section>
+<section class="controls" aria-label="Filters">
+<label>Model / policy<select id="model"><option value="new_selected">Stance v0.3</option><option value="old_selected">Previous Stance</option><option value="new_uncertain">Stance v0.3 + UNCERTAIN</option></select></label>
+<label>Source annotation<select id="source"><option value="all">All</option><option value="EXPLICIT_EVIDENCE">Explicit SUPPORT/REFUTE</option><option value="CITED_NO_EVIDENCE_ANNOTATION">No explicit annotation</option></select></label>
+<label>Prediction<select id="prediction"><option value="all">All</option><option>SUPPORT</option><option>REFUTE</option><option>INSUFFICIENT_EVIDENCE</option><option>UNCERTAIN</option></select></label>
+<label>Agreement with annotation<select id="match"><option value="all">All</option><option value="disagreement">Disagreeing (explicit labels)</option><option value="matched">Matching (explicit labels)</option><option value="unannotated">Not scored</option></select></label>
+<label>Search<input id="search" placeholder="ID, claim, title or abstract" type="search" aria-label="Search"></label>
 </section>
-<p class="resultcount" id="counter" aria-live="polite"></p><section id="cards"></section><div class="row"><button id="more" type="button">Pokaż kolejne 30</button></div>
-<footer>To raport audytowy wygenerowany z per_pair_epistemic.csv, nie interfejs produkcyjny SplotDB i nie niezależna ocena prawdziwości twierdzeń. Plik działa lokalnie i nie wysyła danych do sieci.</footer>
+<p class="resultcount" id="counter" aria-live="polite"></p><section id="cards"></section><div class="row"><button id="more" type="button">Show next 30</button></div>
+<footer>This is an audit report generated from per_pair_epistemic.csv, not the production SplotDB interface and not an independent assessment of claim truth. The file works locally and sends no data over the network.</footer>
 </main>
 <script type="application/json" id="dataset">__DATA__</script>
 <script>
@@ -171,7 +171,7 @@ $('stat-total').textContent=summary.total_pairs;
 $('stat-explicit').textContent=summary.explicit_source_annotations;
 $('stat-unknown').textContent=summary.cited_without_evidence_annotation;
 $('stat-usp').textContent=summary.unannotated_predicted_support_new_selected;
-const names={SUPPORT:'SUPPORT · model potwierdza',REFUTE:'REFUTE · model przeczy',INSUFFICIENT_EVIDENCE:'INSUFFICIENT · model nie znajduje dostatecznego dowodu',UNCERTAIN:'UNCERTAIN · model wstrzymuje decyzję'};
+const names={SUPPORT:'SUPPORT · model supports',REFUTE:'REFUTE · model refutes',INSUFFICIENT_EVIDENCE:'INSUFFICIENT · model finds insufficient evidence',UNCERTAIN:'UNCERTAIN · model abstains'};
 const classFor={SUPPORT:'support',REFUTE:'refute',INSUFFICIENT_EVIDENCE:'neutral',UNCERTAIN:'abstain',NOT_ANNOTATED:'unknown'};
 function el(tag,txt,cls){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined&&txt!==null)e.textContent=txt;return e;}
 function append(parent,...children){children.forEach(x=>parent.appendChild(x));return parent;}
@@ -179,21 +179,21 @@ function badge(txt,key){return el('span',txt,'tag '+(classFor[key]||'neutral'));
 function card(r,m){
  const prediction=r.predictions[m],ref=r.semantic_reference_label,judged=r.reference_is_judged;
  const a=el('article');
- const head=el('div',null,'row');append(head,el('span','Twierdzenie '+r.claim_id+' · Publikacja '+r.doc_id,'mono'),badge(names[prediction],prediction));
+ const head=el('div',null,'row');append(head,el('span','Claim '+r.claim_id+' · Paper '+r.doc_id,'mono'),badge(names[prediction],prediction));
  append(a,head,el('h2',r.claim));
- append(a,el('p','Publikacja: '+r.title));
+ append(a,el('p','Paper: '+r.title));
  const context=el('div',null,'row');
- append(context,badge(judged?'Jawna adnotacja benchmarku':'NOT_ANNOTATED · brak jawnej adnotacji',judged?'SUPPORT':'NOT_ANNOTATED'));
- if(judged)append(context,badge(prediction===ref?'Zgodne z adnotacją źródłową':'Rozbieżne z adnotacją źródłową',prediction===ref?'SUPPORT':'REFUTE'));
- else append(context,el('small','Nie oceniamy trafności tej pary'));
- append(a,context,el('p','Wybrane zdania (źródło modelu):','muted'),el('div',r.selected_text,'excerpt'));
- const dt=el('details');append(dt,el('summary','Pełny abstrakt · identyfikatory zdań · etykiety benchmarku · diagnostyka'));
+ append(context,badge(judged?'Explicit benchmark annotation':'NOT_ANNOTATED · no explicit annotation',judged?'SUPPORT':'NOT_ANNOTATED'));
+ if(judged)append(context,badge(prediction===ref?'Agrees with source annotation':'Disagrees with source annotation',prediction===ref?'SUPPORT':'REFUTE'));
+ else append(context,el('small','Accuracy is not scored for this pair'));
+ append(a,context,el('p','Selected sentences (model source):','muted'),el('div',r.selected_text,'excerpt'));
+ const dt=el('details');append(dt,el('summary','Full abstract · sentence IDs · benchmark labels · diagnostics'));
  append(dt,el('p',r.abstract));
- append(dt,el('p','Wybrane zdania: '+r.selected_sentence_ids,'mono'));
- append(dt,el('p','Adnotacja źródłowa: '+r.source_annotation_status+' | semantyczny punkt odniesienia: '+ref+' | operacyjna etykieta benchmarku: '+r.official_benchmark_label,'mono'));
- append(dt,el('p','Predykcje — old: '+r.predictions.old_selected+'; v0.3: '+r.predictions.new_selected+'; z abstencją: '+r.predictions.new_uncertain,'mono'));
- append(dt,el('p','Nieprzeskalowany score detektora: '+Number(r.detector_score).toFixed(4)+' (NIE jest prawdopodobieństwem poprawności)','mono'));
- append(dt,el('p','Pochodzenie adnotacji zweryfikowane z archiwum źródłowym; nie oznacza to niezależnej weryfikacji naukowej.','muted'));
+ append(dt,el('p','Selected sentences: '+r.selected_sentence_ids,'mono'));
+ append(dt,el('p','Source annotation: '+r.source_annotation_status+' | semantic reference: '+ref+' | operational benchmark label: '+r.official_benchmark_label,'mono'));
+ append(dt,el('p','Predictions — old: '+r.predictions.old_selected+'; v0.3: '+r.predictions.new_selected+'; with abstention: '+r.predictions.new_uncertain,'mono'));
+ append(dt,el('p','Uncalibrated detector score: '+Number(r.detector_score).toFixed(4)+' (NOT a probability of correctness)','mono'));
+ append(dt,el('p','Annotation provenance verified against the source archive; this does not imply independent scientific verification.','muted'));
  append(a,dt);return a;
 }
 let filtered=[],limit=30;
@@ -214,7 +214,7 @@ function calc(){
 function render(){
  const root=$('cards');root.replaceChildren();const m=$('model').value;
  for(let i=0;i<Math.min(limit,filtered.length);i++)root.appendChild(card(filtered[i],m));
- $('counter').textContent='Wyświetlono '+Math.min(limit,filtered.length)+' / '+filtered.length+' pasujących par. Wszystkie źródła: '+rows.length+'.';
+ $('counter').textContent='Showing '+Math.min(limit,filtered.length)+' / '+filtered.length+' matching pairs. All sources: '+rows.length+'.';
  $('more').hidden=limit>=filtered.length;
 }
 for(const id of ['model','source','prediction','match','search'])$(id).addEventListener(id==='search'?'input':'change',calc);
@@ -246,7 +246,7 @@ def run(csv_path: Path, output: Path) -> dict:
 
 def main() -> None:
     a = argparse.ArgumentParser(description=__doc__)
-    a.add_argument('--input', type=Path, required=True, help='per_pair_epistemic.csv z Evidence Evaluation v0.3')
+    a.add_argument('--input', type=Path, required=True, help='per_pair_epistemic.csv from Evidence Evaluation v0.3')
     a.add_argument('--output', type=Path, default=Path('runs/evidence_view_v01'))
     args = a.parse_args()
     summary = run(args.input, args.output)

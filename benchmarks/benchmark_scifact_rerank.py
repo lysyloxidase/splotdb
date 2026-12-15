@@ -45,7 +45,7 @@ def load_queries_and_qrels():
             labels[str(r["query-id"])][str(r["corpus-id"])] = int(r["score"])
     ids = sorted(set(queries) & set(labels), key=lambda q: (not q.isdigit(), int(q) if q.isdigit() else q))
     if len(ids) != 300:
-        raise RuntimeError(f"SciFact test powinien mieć 300 twierdzeń; mam {len(ids)}.")
+        raise RuntimeError(f"SciFact test should have 300 claims; got {len(ids)}.")
     return queries, labels, ids
 
 
@@ -64,7 +64,7 @@ def find_db():
         except (sqlite3.Error, OSError):
             continue
     if not candidates:
-        raise FileNotFoundError("Nie znalazłem bazy SciFact z 5183 dokumentami w runs/**/splot.db")
+        raise FileNotFoundError("Could not find a SciFact database with 5183 documents in runs/**/splot.db")
     _, p, coll = max(candidates, key=lambda item: item[0])
     return p, coll
 
@@ -139,20 +139,20 @@ def save_csv(path, rows):
 
 def parse_args():
     ap = argparse.ArgumentParser(description="SciFact MedCPT reranking (read-only SplotDB).")
-    ap.add_argument("--limit-queries", type=int, default=300, help="np. 10 na próbę (pełny: 300)")
-    ap.add_argument("--pool", type=int, default=50, help="liczba HNSW i BM25 kandydatów, default 50")
+    ap.add_argument("--limit-queries", type=int, default=300, help="e.g. 10 for a trial run (full: 300)")
+    ap.add_argument("--pool", type=int, default=50, help="number of HNSW and BM25 candidates, default 50")
     ap.add_argument("--ef-search", type=int, default=128)
     ap.add_argument("--batch-size", type=int, default=8)
     ap.add_argument("--max-length", type=int, default=512)
     ap.add_argument("--device", choices=["auto", "cpu", "mps"], default="auto")
-    ap.add_argument("--out-dir", default="", help="opcjonalnie: katalog na wyniki, wznowienie po przerwaniu")
+    ap.add_argument("--out-dir", default="", help="optional: results directory; resumes after interruption")
     args = ap.parse_args()
     if not (1 <= args.limit_queries <= 300):
-        ap.error("--limit-queries musi być w zakresie 1..300")
+        ap.error("--limit-queries must be in the range 1..300")
     if not (10 <= args.pool <= 100):
-        ap.error("--pool musi być w zakresie 10..100")
+        ap.error("--pool must be in the range 10..100")
     if args.batch_size <= 0 or args.max_length < 32 or args.ef_search < 1:
-        ap.error("Niepoprawne parametry batch-size, max-length lub ef-search")
+        ap.error("Invalid batch-size, max-length or ef-search parameters")
     return args
 
 
@@ -173,7 +173,7 @@ def main():
     else:
         dev = args.device
     if dev == "mps" and not torch.backends.mps.is_available():
-        raise RuntimeError("Urządzenie MPS nie jest dostępne; uruchom z --device cpu")
+        raise RuntimeError("MPS device is not available; run with --device cpu")
     device = torch.device(dev)
 
     if args.out_dir:
@@ -197,7 +197,7 @@ def main():
     if config_path.exists():
         previous = json.loads(config_path.read_text(encoding="utf-8"))
         if previous != config:
-            raise ValueError("Parametry są inne niż w poprzednim uruchomieniu. Użyj nowego katalogu wyników.")
+            raise ValueError("Parameters differ from the previous run. Use a new results directory.")
     else:
         config_path.write_text(json.dumps(config, indent=2, ensure_ascii=False), encoding="utf-8")
 
@@ -205,7 +205,7 @@ def main():
     if cache.exists():
         for x in read_jsonl(cache):
             if x["query_id"] in done:
-                raise RuntimeError("Duplikaty query_id w cache; sprawdź per_query.jsonl")
+                raise RuntimeError("Duplicate query_id in cache; check per_query.jsonl")
             done[x["query_id"]] = x
     remaining_ids = [qid for qid in query_ids if qid not in done]
     print(f"SciFact DB: {db_path}; claims: {len(query_ids)}; to process: {len(remaining_ids)}", flush=True)

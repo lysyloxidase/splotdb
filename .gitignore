@@ -32,3 +32,5 @@ reports/scifact_medcpt_25_missed.csv
 reports/scifact_medcpt_3_lost.csv
 reports/scifact_top5_reliability/manual_review_queue.csv
 reports/scifact_top5_reliability/per_doc_policy_comparison.csv
+# Historical diffs of code from before the English translation; kept locally, not published.
+reports/*/changes.patch

@@ -27,7 +27,7 @@ The packet and page are already built. To rebuild them, for example after a new 
 python tools/build_quantitative_gold_review_v01.py
 ```
 
-The page is standalone and works offline. It sends no data anywhere and saves progress in this browser's localStorage. Click "Eksportuj CSV" regularly, because a cleared browser profile loses unsaved work.
+The page is standalone and works offline. It sends no data anywhere and saves progress in this browser's localStorage. Click "Export CSV" regularly, because a cleared browser profile loses unsaved work.
 
 ## How each paper is reviewed
 1. **Phase A (blind).** Select every explicit statistic in the abstract with the mouse and pick its kind:
@@ -38,9 +38,9 @@ The page is standalone and works offline. It sends no data anywhere and saves pr
    - count of people or animals.
 
    Select the minimal span, e.g. `HR 0.28`, `95% CI 0.12-0.63`, `43 patients`. Skip ages, doses, durations and descriptive percentages.
-2. **"Pokaż ekstrakcje" (show extractions).** The tool's mentions are underlined. Judge each one as Poprawne (correct), Zła wartość/zakres (wrong value or span), Zły rodzaj (wrong kind), To nie statystyka (not a statistic) or Nie wiem (unsure). For counts, also pick the real role. The tool's role hint stays hidden so it cannot anchor you.
+2. **"Show extractions".** The tool's mentions are underlined. Judge each one as "Correct", "Wrong value/span", "Wrong kind", "Not a statistic" or "Unsure". For counts, also pick the real role. The tool's role hint stays hidden so it cannot anchor you.
 3. Statistics you notice only after the reveal can still be added. They are recorded as `anchored` and reported separately, never as blind recall.
-4. "Oznacz jako ukończoną" (mark as complete) is accepted only after every extraction has a verdict, plus a role for counts.
+4. "Mark as completed" is accepted only after every extraction has a verdict, plus a role for counts.
 
 You are judging whether the tool **read the abstract text faithfully**, not whether the results are clinically true.
 

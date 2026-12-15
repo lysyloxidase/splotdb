@@ -11,17 +11,17 @@ from splotdb import SplotDB, hash_embed
 DOCUMENTS = [
     (
         "paper-1",
-        "Badania ultrasonograficzne monitorują pęcherzyki jajnikowe w procedurach IVF.",
+        "Ultrasound examinations monitor ovarian follicles during IVF procedures.",
         {"type": "paper", "year": 2026, "topic": "IVF"},
     ),
     (
         "paper-2",
-        "Modele językowe wspierają wyszukiwanie artykułów biomedycznych za pomocą RAG.",
+        "Language models support biomedical article retrieval using RAG.",
         {"type": "paper", "year": 2025, "topic": "AI"},
     ),
     (
         "note-1",
-        "Przegląd literatury: pęcherzyki jajnikowe i ocena ultrasonograficzna.",
+        "Literature review: ovarian follicles and ultrasound assessment.",
         {"type": "note", "year": 2026, "topic": "IVF"},
     ),
 ]
@@ -38,14 +38,14 @@ def main() -> None:
 
         print("Database:", db_path)
         print("Stats:", db.stats("research"))
-        print("\nVector search for: 'pęcherzyki jajnikowe'")
-        results = db.search("research", hash_embed("pęcherzyki jajnikowe"), limit=3)
+        print("\nVector search for: 'ovarian follicles'")
+        results = db.search("research", hash_embed("ovarian follicles"), limit=3)
         for result in results:
             print(f"  score={result['score']:.3f} | {result['id']} | {result['text']}")
         print("\nHNSW approximate search:")
-        print(db.search_approx("research", hash_embed("pęcherzyki jajnikowe"), limit=2))
+        print(db.search_approx("research", hash_embed("ovarian follicles"), limit=2))
         print("\nHybrid vector + BM25 + graph:")
-        for item in db.search_hybrid("research", hash_embed("pęcherzyki jajnikowe"), "pęcherzyki jajnikowe", limit=3):
+        for item in db.search_hybrid("research", hash_embed("ovarian follicles"), "ovarian follicles", limit=3):
             print(f"  fusion={item['fusion_score']:.5f} | {item['id']} | signals={item['signals']}")
         print("\nReferences for note-1:", db.neighbors("research", "note-1"))
         print("\nThis demo uses LEXICAL hash embeddings, not semantic AI embeddings.")

@@ -41,12 +41,12 @@ MAX_CLAIM = 1200
 
 def validate_claim(value: object) -> str:
     if not isinstance(value, str):
-        raise ValueError('Twierdzenie musi być tekstem.')
+        raise ValueError('The claim must be a string.')
     text = value.strip()
     if not 10 <= len(text) <= MAX_CLAIM:
-        raise ValueError(f'Twierdzenie musi mieć od 10 do {MAX_CLAIM} znaków.')
+        raise ValueError(f'The claim must be between 10 and {MAX_CLAIM} characters long.')
     if any(ord(c) < 32 and c not in '\t\n' for c in text):
-        raise ValueError('Twierdzenie zawiera niedozwolone znaki sterujące.')
+        raise ValueError('The claim contains disallowed control characters.')
     return text
 
 
@@ -124,43 +124,43 @@ def verify_corpus_identity(db_path: Path, corpus: dict, corpus_path: Path,
     missing, extra = set(corpus) - set(db_text), set(db_text) - set(corpus)
     if missing or extra:
         raise RuntimeError(
-            f'corpus.jsonl ({len(corpus)}) i kolekcja {COLLECTION!r} w bazie ({len(db_text)}) '
-            f'mają różne zbiory doc_id. Brak w bazie: {len(missing)} [{_sample(missing)}]; '
-            f'nadmiarowe w bazie: {len(extra)} [{_sample(extra)}]')
+            f'corpus.jsonl ({len(corpus)}) and collection {COLLECTION!r} in the DB ({len(db_text)}) '
+            f'have different doc_id sets. Missing from DB: {len(missing)} [{_sample(missing)}]; '
+            f'extra in DB: {len(extra)} [{_sample(extra)}]')
     drift = [i for i in db_text if db_text[i] != corpus_index_text(corpus[i])]
     if drift:
-        raise RuntimeError(f'Tekst w bazie różni się od corpus.jsonl dla {len(drift)} '
-                           f'dokumentów [{_sample(drift)}]; MedCPT i NLI czytałyby różne treści')
+        raise RuntimeError(f'DB text differs from corpus.jsonl for {len(drift)} '
+                           f'documents [{_sample(drift)}]; MedCPT and NLI would read different content')
     info = {'documents': len(corpus), 'corpus_sha256': file_sha256(corpus_path),
             'manifest': None, 'index_corpus_sha256': None}
     if manifest_required and (manifest_path is None or not Path(manifest_path).is_file()):
-        raise RuntimeError(f'Podany manifest {manifest_path} nie istnieje lub nie jest plikiem')
+        raise RuntimeError(f'Given manifest {manifest_path} does not exist or is not a file')
     if manifest_path is not None and Path(manifest_path).is_file():
         try:
             m = json.loads(Path(manifest_path).read_text(encoding='utf-8'))
         except (ValueError, UnicodeDecodeError) as e:
-            raise RuntimeError(f'Manifest {manifest_path} nie jest poprawnym JSON: {e}') from None
+            raise RuntimeError(f'Manifest {manifest_path} is not valid JSON: {e}') from None
         if not isinstance(m, dict):
-            raise RuntimeError(f'Manifest {manifest_path} musi być obiektem JSON')
+            raise RuntimeError(f'Manifest {manifest_path} must be a JSON object')
         if 'documents' in m and (isinstance(m['documents'], bool) or not isinstance(m['documents'], int)):
-            raise RuntimeError(f'Manifest {manifest_path}: documents musi być liczbą całkowitą, jest {m["documents"]!r}')
+            raise RuntimeError(f'Manifest {manifest_path}: documents must be an integer, got {m["documents"]!r}')
         if 'documents' in m and m['documents'] != len(db_text):
-            raise RuntimeError(f'Manifest {manifest_path}: documents={m["documents"]}, baza ma {len(db_text)}')
+            raise RuntimeError(f'Manifest {manifest_path}: documents={m["documents"]}, DB has {len(db_text)}')
         if m.get('query_corpus_sha256') and m['query_corpus_sha256'] != info['corpus_sha256']:
-            raise RuntimeError(f'SHA-256 {corpus_path} nie zgadza się z query_corpus_sha256 w {manifest_path}')
+            raise RuntimeError(f'SHA-256 of {corpus_path} does not match query_corpus_sha256 in {manifest_path}')
         # corpus_sha256 = file the index was built from (BEIR format). Accept the loaded
         # corpus if it is that same file, else verify the index corpus when available.
         if m.get('corpus_sha256') and m['corpus_sha256'] != info['corpus_sha256']:
             if index_corpus is None or not Path(index_corpus).is_file():
-                raise RuntimeError(f'Manifest {manifest_path} wymaga corpus_sha256={m["corpus_sha256"][:12]}..., '
-                                   f'a plik korpusu indeksu jest niedostępny (--index-corpus)')
+                raise RuntimeError(f'Manifest {manifest_path} requires corpus_sha256={m["corpus_sha256"][:12]}..., '
+                                   f'but the index corpus file is unavailable (--index-corpus)')
             info['index_corpus_sha256'] = file_sha256(index_corpus)
             if info['index_corpus_sha256'] != m['corpus_sha256']:
-                raise RuntimeError(f'SHA-256 {index_corpus} nie zgadza się z corpus_sha256 w {manifest_path}')
+                raise RuntimeError(f'SHA-256 of {index_corpus} does not match corpus_sha256 in {manifest_path}')
         info['manifest'] = str(manifest_path)
     if len(corpus) != SCIFACT_DOCS:
-        print(f'UWAGA: {len(corpus)} abstraktów, oficjalny SciFact ma {SCIFACT_DOCS} '
-              '(tożsamość korpusu i bazy potwierdzona).', file=sys.stderr)
+        print(f'WARNING: {len(corpus)} abstracts, official SciFact has {SCIFACT_DOCS} '
+              '(corpus and DB identity confirmed).', file=sys.stderr)
     return info
 
 
@@ -168,14 +168,14 @@ class EvidenceEngine:
     def __init__(self, args: argparse.Namespace):
         self.args = args
         if not args.db.is_file() or not args.corpus.is_file():
-            raise FileNotFoundError('Brak bazy SciFact lub corpus.jsonl')
+            raise FileNotFoundError('Missing SciFact DB or corpus.jsonl')
         for path in (args.detector, args.stance):
             if not (path / 'config.json').is_file():
-                raise FileNotFoundError(f'Brak checkpointu: {path}/config.json')
+                raise FileNotFoundError(f'Missing checkpoint: {path}/config.json')
         items = load_jsonl(args.corpus)
         self.corpus = {str(d['doc_id']): d for d in items}
         if len(self.corpus) != len(items):
-            raise RuntimeError(f'Zduplikowane doc_id w {args.corpus}')
+            raise RuntimeError(f'Duplicate doc_id in {args.corpus}')
         # Only the default manifest location may be absent; an explicitly given path must exist.
         explicit = getattr(args, 'manifest', None)
         manifest = explicit or args.db.parent / 'index_manifest.json'
@@ -199,14 +199,14 @@ class EvidenceEngine:
             self.device = choose_device(torch, self.args.device)
             self.db = SplotDB(snapshot)
             if not self.db.hnsw_status(COLLECTION)['fresh']:
-                raise RuntimeError('HNSW indeks jest nieaktualny. Nie uruchamiaj na tym indeksie.')
-            print('Ładuję lokalny model embeddingów, MedCPT i dwa modele NLI...', flush=True)
+                raise RuntimeError('HNSW index is stale. Do not run on this index.')
+            print('Loading local embedding model, MedCPT and two NLI models...', flush=True)
             self.embedder = SentenceTransformer(EMBED_MODEL)
             self.space = embedding_space_id(EMBED_MODEL, self.embedder.get_sentence_embedding_dimension())
             self.medtok = AutoTokenizer.from_pretrained(MED_MODEL)
             self.med = AutoModelForSequenceClassification.from_pretrained(MED_MODEL).to(self.device).eval()
             if self.med.config.num_labels != 1:
-                raise ValueError('MedCPT powinien zwracać 1 logit')
+                raise ValueError('MedCPT should return 1 logit')
             self.dettok = AutoTokenizer.from_pretrained(str(self.args.detector))
             self.det = AutoModelForSequenceClassification.from_pretrained(str(self.args.detector)).to(self.device).eval()
             verify_nli(self.det.config)
@@ -244,7 +244,7 @@ class EvidenceEngine:
         for rank, doc_id in enumerate(ranked[:self.args.top_docs], 1):
             data = self.corpus.get(doc_id)
             if data is None:
-                raise RuntimeError(f'Brak {doc_id} w lokalnym corpus.jsonl')
+                raise RuntimeError(f'{doc_id} missing from local corpus.jsonl')
             sentences = data.get('abstract') or []
             if sentences:
                 docs.append({'doc_id':doc_id,'rank':rank,'title':data.get('title',''),
@@ -317,31 +317,31 @@ def server_handler(engine: EvidenceEngine):
                 self.end_headers()
                 self.wfile.write(body)
             else:
-                self._json(404,{'error':'Nie znaleziono ścieżki'})
+                self._json(404,{'error':'Path not found'})
 
         def do_POST(self):
             if urlsplit(self.path).path != '/api/query':
-                self._json(404,{'error':'Nie znaleziono ścieżki'})
+                self._json(404,{'error':'Path not found'})
                 return
             origin = self.headers.get('Origin','')
             host = self.headers.get('Host','')
             if host.split(':')[0] not in ('127.0.0.1','localhost'):
-                self._json(403,{'error':'Serwer działa wyłącznie lokalnie'})
+                self._json(403,{'error':'Server accepts local requests only'})
                 return
             if origin and origin not in (f'http://{host}',):
-                self._json(403,{'error':'Niedozwolone pochodzenie żądania'})
+                self._json(403,{'error':'Request origin not allowed'})
                 return
             if self.headers.get('Content-Type','').split(';')[0].strip().lower() != 'application/json':
-                self._json(415,{'error':'Wymagany application/json'})
+                self._json(415,{'error':'application/json required'})
                 return
             try:
                 size = int(self.headers.get('Content-Length','0'))
                 if not 0 < size <= 4096:
-                    self._json(413,{'error':'Nieprawidłowy rozmiar żądania'})
+                    self._json(413,{'error':'Invalid request size'})
                     return
                 raw = json.loads(self.rfile.read(size).decode('utf-8'))
                 if not isinstance(raw,dict):
-                    raise ValueError('Oczekiwano obiektu JSON')
+                    raise ValueError('Expected a JSON object')
                 claim = validate_claim(raw.get('claim'))
             except (ValueError,UnicodeError,json.JSONDecodeError) as exc:
                 self._json(400,{'error':str(exc)})
@@ -350,21 +350,21 @@ def server_handler(engine: EvidenceEngine):
                 self._json(200,engine.query(claim))
             except Exception as exc:
                 print('ERROR:',type(exc).__name__,str(exc),file=sys.stderr)
-                self._json(500,{'error':'Nie udało się wykonać zapytania; sprawdź log terminala.'})
+                self._json(500,{'error':'Query failed; check the terminal log.'})
     return Handler
 
 
 def parse_args(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     group = p.add_mutually_exclusive_group(required=True)
-    group.add_argument('--claim',type=str,help='Jedno zapytanie, wynik JSON i podsumowanie w terminalu')
-    group.add_argument('--serve',action='store_true',help='Lokalny serwer HTTP z interfejsem, tylko 127.0.0.1')
-    group.add_argument('--prepare-only',action='store_true',help='Tylko sprawdź pliki i konfigurację')
+    group.add_argument('--claim',type=str,help='Single query; JSON output and terminal summary')
+    group.add_argument('--serve',action='store_true',help='Local HTTP server with UI, 127.0.0.1 only')
+    group.add_argument('--prepare-only',action='store_true',help='Only check files and configuration')
     p.add_argument('--db',type=Path,default=DEFAULT_DB)
     p.add_argument('--corpus',type=Path,default=DEFAULT_CORPUS)
-    p.add_argument('--manifest',type=Path,help='Manifest indeksu (domyślnie <db>/../index_manifest.json)')
+    p.add_argument('--manifest',type=Path,help='Index manifest (default <db>/../index_manifest.json)')
     p.add_argument('--index-corpus',type=Path,default=DEFAULT_INDEX_CORPUS,
-                   help='Plik korpusu, z którego zbudowano indeks (sprawdzany z corpus_sha256 manifestu)')
+                   help='Corpus file the index was built from (checked against the manifest corpus_sha256)')
     p.add_argument('--detector',type=Path,default=DEFAULT_DETECTOR)
     p.add_argument('--stance',type=Path,default=DEFAULT_STANCE)
     p.add_argument('--device',choices=['auto','mps','cpu','cuda'],default='auto')
@@ -376,16 +376,16 @@ def parse_args(argv=None):
     p.add_argument('--batch-size',type=int,default=8)
     p.add_argument('--ef-search',type=int,default=128)
     p.add_argument('--threshold',type=float,default=.5,
-                   help='Historyczny próg detektora (nie stroić na HealthVer test)')
+                   help='Historical detector threshold (do not tune on HealthVer test)')
     p.add_argument('--port',type=int,default=8765)
-    p.add_argument('--output',type=Path,help='Plik JSON wyników --claim (domyślnie runs/live_evidence_query_*.json)')
+    p.add_argument('--output',type=Path,help='JSON output file for --claim (default runs/live_evidence_query_*.json)')
     a = p.parse_args(argv)
     if not 10<=a.pool<=100 or not 10<=a.rerank_budget<=2*a.pool:
         p.error('pool 10..100; rerank-budget 10..2*pool')
     if not 1<=a.top_docs<=10 or not 1<=a.sentences<=10:
         p.error('top-docs/sentences 1..10')
     if a.max_length<64 or a.batch_size<1 or a.ef_search<1 or not 0<=a.threshold<=1:
-        p.error('Nieprawidłowe parametry inferencji')
+        p.error('Invalid inference parameters')
     if not 1024<=a.port<=65535:
         p.error('port 1024..65535')
     if a.claim is not None:
@@ -398,29 +398,29 @@ def main(argv=None):
     a = parse_args(argv)
     engine = EvidenceEngine(a)
     if a.prepare_only:
-        print(f'OK: baza {a.db}; {len(engine.corpus)} abstraktów (zgodne z bazą); checkpointy: {a.detector}, {a.stance}')
-        print('Nie ładowano modeli ani nie zmieniono SQLite.')
+        print(f'OK: DB {a.db}; {len(engine.corpus)} abstracts (match the DB); checkpoints: {a.detector}, {a.stance}')
+        print('No models loaded and SQLite not modified.')
         return
     with engine:
         if a.serve:
             host = '127.0.0.1'
             with HTTPServer((host,a.port),server_handler(engine)) as httpd:
-                print(f'Otwórz http://{host}:{a.port} | Ctrl+C kończy serwer',flush=True)
+                print(f'Open http://{host}:{a.port} | Ctrl+C stops the server',flush=True)
                 try: httpd.serve_forever()
                 except KeyboardInterrupt: pass
         else:
             result = engine.query(a.claim)
             path = a.output or Path('runs') / f'live_evidence_query_{datetime.now():%Y%m%d_%H%M%S}.json'
             if path.exists():
-                raise FileExistsError(f'Nie nadpisuję istniejącego pliku: {path}')
+                raise FileExistsError(f'Refusing to overwrite existing file: {path}')
             path.parent.mkdir(parents=True,exist_ok=True)
             path.write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
-            print('Twierdzenie:',result['query'])
+            print('Claim:',result['query'])
             for d in result['results']:
                 print(f"{d['rank']}. {d['doc_id']} | {d['prediction']} | {d['title'][:95]}")
                 print('   ',d['selected_text'][:240])
-            print('Źródłowe etykiety: NIEZNANE dla tego nowego twierdzenia.')
-            print('Zapisano:',path)
+            print('Source labels: UNKNOWN for this new claim.')
+            print('Saved:',path)
 
 if __name__ == '__main__':
     main()

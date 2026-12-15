@@ -1,17 +1,17 @@
 # SplotDB
 
-Lokalny prototyp badawczy: SQLite, wyszukiwanie wektorowe (dokładne i HNSW),
-BM25, relacje między dokumentami oraz narzędzia analizy abstraktów PubMed.
-Wersja biblioteki: 0.3.0. Wersje narzędzi Clinical Evidence, PICO i benchmarków
-są niezależne od wersji biblioteki.
+A local research prototype: SQLite, vector search (exact and HNSW),
+BM25, relations between documents, and tools for analysing PubMed abstracts.
+Library version: 0.3.0. The versions of the Clinical Evidence, PICO and benchmark
+tools are independent of the library version.
 
-## Instalacja
+## Installation
 
-Wymagany jest **Python 3.10 lub nowszy** z SQLite obsługującym FTS5.
-Sprawdź `python3 --version`; systemowy Python na macOS może być starszy.
-Jeżeli masz już środowisko projektu, aktywuj je przez `source .venv/bin/activate`.
-W nowym środowisku wykonaj poniższe polecenia z katalogu projektu, używając
-obsługiwanej wersji interpretera:
+**Python 3.10 or newer** with SQLite that supports FTS5 is required.
+Check `python3 --version`; the system Python on macOS may be older.
+If you already have the project environment, activate it with `source .venv/bin/activate`.
+In a new environment, run the commands below from the project directory, using
+a supported interpreter version:
 
 ```bash
 python3 -m venv .venv
@@ -20,21 +20,21 @@ python -m pip install -e .
 python tools/run_tests.py
 ```
 
-Rdzeń i testy offline nie wymagają modeli ani dodatkowych pakietów wykonawczych.
-Opcjonalnie:
+The core and the offline tests do not require models or additional runtime packages.
+Optionally:
 
 ```bash
-python -m pip install -e '.[fast]'        # przyspieszenie HNSW przez NumPy
-python -m pip install -e '.[ml]'          # embeddingi i modele NLI/MedCPT
-python -m pip install -e '.[ml,compare]'  # dodatkowo Chroma i Qdrant
+python -m pip install -e '.[fast]'        # HNSW speed-up via NumPy
+python -m pip install -e '.[ml]'          # embeddings and NLI/MedCPT models
+python -m pip install -e '.[ml,compare]'  # additionally Chroma and Qdrant
 ```
 
-Polecenie testowe obejmuje `tests/` i osobny zestaw audytu zaślepionego.
-Testy korzystają z lokalnych plików źródłowych/fixture; nie pobierają modeli ani danych.
-Narzędzia w `tools/`, benchmarki i dane uruchamia się z kopii projektu;
-pakiet wheel zawiera bibliotekę `splotdb` i jej serwer.
+The test command covers `tests/` and the separate blind audit suite.
+The tests use local source/fixture files; they do not download models or data.
+The tools in `tools/`, the benchmarks and the data are run from a copy of the project;
+the wheel package contains the `splotdb` library and its server.
 
-## Biblioteka i API
+## Library and API
 
 ```python
 from splotdb import SplotDB, hash_embed
@@ -49,33 +49,33 @@ with SplotDB("example.db") as db:
     print(hits)
 ```
 
-`hash_embed` to deterministyczna reprezentacja słów do demonstracji.
-Wyszukiwanie semantyczne wymaga embeddingów z modelu. Po zmianie dokumentów
-przez `upsert` lub `delete` trzeba przebudować HNSW. `update_metadata` zastępuje
-same metadane, zachowując wektor i aktualność indeksu. Wyszukiwanie ANN i hybrydowe
-czyta spójny snapshot podczas równoległych zapisów z osobnego połączenia SQLite.
-Współdzielenie jednej instancji między wątkami nadal wymaga zewnętrznej blokady. Filtr `{ "field": null }`
-w API pasuje do jawnego `null`, a nie do dokumentów bez tego pola.
+`hash_embed` is a deterministic word representation for demonstration purposes.
+Semantic search requires embeddings from a model. After documents are changed
+via `upsert` or `delete`, HNSW has to be rebuilt. `update_metadata` replaces
+only the metadata, keeping the vector and the index up to date. ANN and hybrid search
+read a consistent snapshot during concurrent writes from a separate SQLite connection.
+Sharing a single instance between threads still requires an external lock. The filter `{ "field": null }`
+in the API matches an explicit `null`, not documents that lack the field.
 
 ```bash
 python -m splotdb.server --db example.db --port 8765
-# Po instalacji działa również: splotdb-server --db example.db
+# After installation this also works: splotdb-server --db example.db
 ```
 
-Podstawowe endpointy: `GET /health`, `/collections`, `/documents`, `/stats`,
+Basic endpoints: `GET /health`, `/collections`, `/documents`, `/stats`,
 `/neighbors`, `/indexes/hnsw`; `POST /collections`, `/documents`, `/links`,
 `/indexes/hnsw`, `/search`, `/search/approx`, `/search/keyword`, `/search/hybrid`;
-`DELETE /documents`. Żądania POST/DELETE wymagają `Content-Type: application/json`.
-Limit treści wynosi 2 MiB. API odrzuca obce nagłówki Origin; bez tokenu wymaga
-lokalnego Host. Przy nasłuchiwaniu poza localhost wymagany jest `--token` oraz
-nagłówek `Authorization: Bearer TOKEN`. To serwer deweloperski bez TLS.
+`DELETE /documents`. POST/DELETE requests require `Content-Type: application/json`.
+The body limit is 2 MiB. The API rejects foreign Origin headers; without a token it requires
+a local Host. When listening beyond localhost, `--token` and the
+`Authorization: Bearer TOKEN` header are required. This is a development server without TLS.
 
-Wyszukiwanie dokładne skanuje kolekcję, ale zatrzymuje tylko top-k wyników.
-Filtry metadanych w ANN korzystają z wyszukiwania dokładnego. HNSW jest
-przybliżony i przechowuje graf oraz wektory w pamięci. Wyniki BM25 używają
-statystyk wspólnej tabeli FTS dla kolekcji. Wyniki fuzji nie są prawdopodobieństwami.
+Exact search scans the collection but keeps only the top-k results.
+Metadata filters in ANN fall back to exact search. HNSW is
+approximate and keeps the graph and the vectors in memory. BM25 scores use
+the statistics of the FTS table shared across collections. Fusion scores are not probabilities.
 
-## PubMed i analiza dowodów
+## PubMed and evidence analysis
 
 ```bash
 python tools/splotdb_pubmed_ingest_v01.py inspect
@@ -85,64 +85,64 @@ python tools/splotdb_live_clinical_v02.py --prepare-only
 python tools/splotdb_live_clinical_v02.py --serve --device auto
 ```
 
-Interfejs Clinical Evidence: `http://127.0.0.1:8768`.
-Tryb live wymaga lokalnej bazy PubMed z aktualnym HNSW i checkpointów wskazanych
-przez `--detector` oraz `--stance`. `--prepare-only` sprawdza pliki i indeks;
-nie potwierdza możliwości załadowania wag. Pierwsze uruchomienie modeli może
-wymagać pobrania ich plików. Serwer analizuje kopię SQLite; katalog wyjściowy
-audytu musi być nowy.
+Clinical Evidence interface: `http://127.0.0.1:8768`.
+Live mode requires a local PubMed database with an up-to-date HNSW index and the checkpoints given
+by `--detector` and `--stance`. `--prepare-only` checks the files and the index;
+it does not confirm that the weights can be loaded. The first model run may
+require downloading their files. The server analyses a copy of the SQLite database; the audit
+output directory must be new.
 
-Indeksowanie aktualizuje również zmienione metadane w JSONL przy identycznym
-tytule i abstrakcie, bez ponownego liczenia embeddingów. `fetch` nadal dodaje
-nowe PMID; ponowne pobranie nie zastępuje automatycznie istniejących rekordów.
-Polecenie `refresh` odświeża zapisane PMID do **nowego pliku**, zachowując źródło
-i oznaczając rekordy, których nie udało się odświeżyć. Instrukcja poniżej
-opisuje także ponowne indeksowanie i przegląd adnotacji po zmianie tekstu.
+Indexing also updates changed metadata in the JSONL when the
+title and abstract are identical, without recomputing embeddings. `fetch` still adds
+new PMIDs; fetching again does not automatically replace existing records.
+The `refresh` command refreshes the stored PMIDs into a **new file**, preserving the source
+and marking records that could not be refreshed. The guide below
+also describes re-indexing and reviewing annotations after a text change.
 
-| Obszar | Dokumentacja |
+| Area | Documentation |
 | --- | --- |
-| Pobieranie i indeks PubMed | [PubMed pilot](README_PUBMED_PILOT.md) |
-| Typ badania i wynik abstraktu | [Clinical Evidence v0.2](README_CLINICAL_EVIDENCE_v02.md) |
-| Ekstrakcja liczb | [Quantitative Evidence v0.2](README_QUANTITATIVE_EVIDENCE_v02.md) |
-| Łączenie statystyk | [Outcome Linking](README_OUTCOME_LINKING_v01.md) |
-| Przegląd PICO | [PICO Review](README_PICO_REVIEW_v01.md) |
-| Odzyskiwanie dodatkowych estymat | [Effect Recovery](README_EFFECT_RECOVERY_v01.md) |
-| Ewaluacja i pochodzenie etykiet | [Evidence Evaluation](README_evidence_evaluation_v03.md) |
-| Audyt zaślepiony | [Blind Audit](splotdb_blind_evidence_audit_v02/README_splotdb_blind_audit_v02.md) |
+| PubMed fetching and index | [PubMed pilot](README_PUBMED_PILOT.md) |
+| Study type and abstract result | [Clinical Evidence v0.2](README_CLINICAL_EVIDENCE_v02.md) |
+| Number extraction | [Quantitative Evidence v0.2](README_QUANTITATIVE_EVIDENCE_v02.md) |
+| Linking statistics | [Outcome Linking](README_OUTCOME_LINKING_v01.md) |
+| PICO review | [PICO Review](README_PICO_REVIEW_v01.md) |
+| Recovering additional estimates | [Effect Recovery](README_EFFECT_RECOVERY_v01.md) |
+| Evaluation and label provenance | [Evidence Evaluation](README_evidence_evaluation_v03.md) |
+| Blind audit | [Blind Audit](splotdb_blind_evidence_audit_v02/README_splotdb_blind_audit_v02.md) |
 
-Starsze instrukcje rozpakowywania ZIP opisują historyczne aktualizacje.
-W kompletnej kopii projektu nie trzeba ponownie rozpakowywać tych paczek.
+Older ZIP unpacking instructions describe historical updates.
+In a complete copy of the project these packages do not need to be unpacked again.
 
-## Integralność danych i dowodów (poprawki audytu P0, grudzień 2026)
+## Data and evidence integrity (P0 audit fixes, December 2026)
 
-Zmiany zachowania, które trzeba znać przy pracy z istniejącymi bazami i plikami. Stare bazy migrują się automatycznie przy pierwszym otwarciu; nowe kolumny dostają wartość NULL.
+Behaviour changes you need to know about when working with existing databases and files. Old databases migrate automatically on first open; new columns get the value NULL.
 
-- **Przestrzeń embeddingów.** `create_collection(name, dims, embedding_space=...)` zapisuje, z jakiego modelu pochodzą wektory. Identyfikator buduje `splotdb.embedding_space_id(model, dims)`, np. `sentence-transformers/all-MiniLM-L6-v2#dim=384;norm=l2`.
-  - Jeśli `upsert` i wyszukiwania podają `embedding_space=`, wektory z innej przestrzeni o tym samym wymiarze są odrzucane (HTTP 400). Wywołanie bez parametru nadal przechodzi.
-  - Przestrzeń zapisują: ingest PubMed, budowa indeksu SciFact (`benchmark_scifact_biomedical`) i `biomedical_compare`.
-  - Przestrzeń sprawdzają: Live PubMed, Live Evidence oraz benchmarki odpytujące indeks SciFact.
-  - Istniejące kolekcje bez zapisanej przestrzeni działają dalej. Przestrzeń dostaną przy najbliższym `index` albo przebudowie indeksu.
-- **Filtry metadanych** porównują typy jak w JSON: `True` nie jest już równe `1`, a `False` nie jest równe `0`.
-- **Relacje dowodowe.**
-  - Krawędź pamięta hashe treści obu dokumentów. Po zmianie treści któregoś z nich jest oznaczona `stale: true` i nie wpływa na ranking.
-  - Bonus `graph_weight` daje wyłącznie relacja pozytywna (`supports`, `corroborates`, `replicates`, `confirms`) z `properties["verification"]` równym `curated` albo `verified`.
-  - Krawędzie bez weryfikacji, w tym wszystkie utworzone przed tą wersją, są tylko wyjaśnieniem. Aby przywrócić bonus, trzeba je ponownie dodać przez `connect()` po sprawdzeniu.
-  - `linked_from` i `evidence_links` podają `direction`, `verified` i `stale`. Sygnał `graph_bonus` oznacza, że bonus faktycznie zadziałał.
-- **HNSW.** Przy każdej przebudowie rośnie generacja indeksu, więc inne połączenia przestają używać starego cache. Brak indeksu i nieaktualny indeks mają osobne wyjątki: `HNSWIndexMissing` i `HNSWIndexStale`.
-- **FTS5** przelicza indeks tylko wtedy, gdy zmienia się tekst, identyfikator albo kolekcja; zmiana samych metadanych go nie dotyka.
-- **Ingest PubMed.**
-  - Baza zapisuje faktyczną tożsamość modelu wraz z odciskiem przestrzeni (embedding stałego zdania testowego). Model o tej samej nazwie, ale o zmienionych wagach, zostanie odrzucony.
-  - Zduplikowany PMID w odpowiedzi NCBI jest zgłaszany, a jeśli jego kopie się różnią, przerywa odświeżanie.
-  - Zmiana statusu retrakcji lub typów publikacji wymaga ponownego przeglądu adnotacji i zostaje zapisana w `source_refresh.evidence_invalidated`.
-- **Live Evidence (SciFact)** przy starcie sprawdza, czy zbiór ID i tekstów w korpusie zgadza się z bazą, oraz weryfikuje hashe z manifestu. Ścieżka podana w `--manifest` musi istnieć.
-- **Nowe wersje narzędzi.** Poprzednie wersje zostają bez zmian, bo ich wyniki są przypięte hashami.
-  - `splotdb_pico_review_v02.py` wymaga jednoznacznego cytatu. Przy wielu wystąpieniach trzeba podać `start`.
-  - `splotdb_outcome_linking_v02.py` liczy `estimate_validity` względem faktycznie dołączonego przedziału i obsługuje rodzaje z Quantitative Evidence v0.3.
+- **Embedding space.** `create_collection(name, dims, embedding_space=...)` records which model the vectors come from. The identifier is built by `splotdb.embedding_space_id(model, dims)`, e.g. `sentence-transformers/all-MiniLM-L6-v2#dim=384;norm=l2`.
+  - If `upsert` and searches pass `embedding_space=`, vectors from a different space with the same dimension are rejected (HTTP 400). A call without the parameter still goes through.
+  - The space is recorded by: PubMed ingest, the SciFact index build (`benchmark_scifact_biomedical`) and `biomedical_compare`.
+  - The space is checked by: Live PubMed, Live Evidence and the benchmarks that query the SciFact index.
+  - Existing collections without a recorded space keep working. They will get a space at the next `index` or index rebuild.
+- **Metadata filters** compare types as in JSON: `True` is no longer equal to `1`, and `False` is not equal to `0`.
+- **Evidence relations.**
+  - An edge remembers the content hashes of both documents. After the content of either one changes, it is marked `stale: true` and does not affect ranking.
+  - The `graph_weight` bonus is granted only by a positive relation (`supports`, `corroborates`, `replicates`, `confirms`) with `properties["verification"]` equal to `curated` or `verified`.
+  - Edges without verification, including all edges created before this version, serve only as explanation. To restore the bonus, they have to be added again via `connect()` after checking.
+  - `linked_from` and `evidence_links` report `direction`, `verified` and `stale`. The `graph_bonus` signal means the bonus actually took effect.
+- **HNSW.** Every rebuild increments the index generation, so other connections stop using the old cache. A missing index and a stale index have separate exceptions: `HNSWIndexMissing` and `HNSWIndexStale`.
+- **FTS5** recomputes the index only when the text, identifier or collection changes; a metadata-only change does not touch it.
+- **PubMed ingest.**
+  - The database records the actual model identity together with a space fingerprint (the embedding of a fixed test sentence). A model with the same name but changed weights will be rejected.
+  - A duplicated PMID in the NCBI response is reported, and if its copies differ, it aborts the refresh.
+  - A change in retraction status or publication types requires re-reviewing annotations and is recorded in `source_refresh.evidence_invalidated`.
+- **Live Evidence (SciFact)** checks at startup whether the set of IDs and texts in the corpus matches the database, and verifies the hashes from the manifest. The path given in `--manifest` must exist.
+- **New tool versions.** The previous versions remain unchanged, because their results are pinned by hashes.
+  - `splotdb_pico_review_v02.py` requires an unambiguous quote. When there are multiple occurrences, `start` must be given.
+  - `splotdb_outcome_linking_v02.py` computes `estimate_validity` against the interval actually attached and supports the kinds from Quantitative Evidence v0.3.
 
-## Powtarzalne benchmarki
+## Reproducible benchmarks
 
-Import `biomedical_compare` i `diagnose_splot` nie uruchamia modeli, pobierania
-ani zapisu. Sprawdzenie wejścia i diagnostyka lokalnego indeksu:
+Importing `biomedical_compare` and `diagnose_splot` does not run models, downloads
+or writes. Input check and local index diagnostics:
 
 ```bash
 python benchmarks/biomedical_compare.py --prepare-only
@@ -153,34 +153,34 @@ python benchmarks/diagnose_splot.py --db runs/scifact_index/splot.db \
   --offline --output runs/scifact_diagnostics_new.json
 ```
 
-Diagnostyka pracuje na tymczasowej kopii SQLite obejmującej WAL. Porównanie baz
-uruchamia się przez `python benchmarks/biomedical_compare.py --offline`;
-brakujący zbiór NFCorpus można pobrać przez jawne `--download`.
-`--offline` dotyczy modelu, a `--prepare-only` nie pobiera ani nie zapisuje plików.
-Oba narzędzia przyjmują `--revision` modelu i zapisują wersje pakietów, parametry
-oraz SHA-256 wejścia. Nieznana rewizja modelu jest zapisana jako `null`.
-Wyniki trafiają do nowego pliku lub katalogu; istniejące wyniki są chronione.
-Porównanie używa różnych konfiguracji silników (Qdrant działa w pamięci),
-więc nie stanowi kontrolowanego porównania identycznych indeksów HNSW.
+The diagnostics work on a temporary copy of the SQLite database that includes the WAL. The database comparison
+is run with `python benchmarks/biomedical_compare.py --offline`;
+the missing NFCorpus dataset can be downloaded with an explicit `--download`.
+`--offline` applies to the model, and `--prepare-only` neither downloads nor writes files.
+Both tools accept the model `--revision` and record package versions, parameters
+and the SHA-256 of the input. An unknown model revision is recorded as `null`.
+Results go to a new file or directory; existing results are protected.
+The comparison uses different engine configurations (Qdrant runs in memory),
+so it is not a controlled comparison of identical HNSW indexes.
 
 [Constraints macOS ARM64 / Python 3.14](requirements/macos-arm64-py314.txt)
-zapisują wersje zależności obecnego, sprawdzonego środowiska. Można je zastosować
-przez `python -m pip install -e '.[ml,compare]' -c requirements/macos-arm64-py314.txt`.
-To zapis konkretnej platformy, nie uniwersalny lockfile; czysta instalacja
-z tych constraints nie została jeszcze zweryfikowana.
+record the dependency versions of the current, checked environment. They can be applied
+with `python -m pip install -e '.[ml,compare]' -c requirements/macos-arm64-py314.txt`.
+This is a record of a specific platform, not a universal lockfile; a clean installation
+from these constraints has not yet been verified.
 
-## Ograniczenia i utrzymanie
+## Limitations and maintenance
 
-Predykcje modeli i reguły ekstrakcji nie ustanawiają prawdy klinicznej.
-`NOT_ANNOTATED`, `UNCERTAIN` i `INSUFFICIENT_EVIDENCE` mają różne znaczenia;
-nie należy utożsamiać braku etykiety z negatywnym wynikiem. SciFact/HealthVer
-były wielokrotnie analizowane; historyczne metryki mają charakter eksploracyjny.
-Potrzebne są osobne, niezależne dane do oceny jakości i kalibracji.
+Model predictions and extraction rules do not establish clinical truth.
+`NOT_ANNOTATED`, `UNCERTAIN` and `INSUFFICIENT_EVIDENCE` have different meanings;
+the absence of a label must not be equated with a negative result. SciFact/HealthVer
+have been analysed many times; historical metrics are exploratory.
+Separate, independent data are needed to assess quality and calibration.
 
-Kod produkcyjny, skrypty eksperymentalne i historyczne artefakty pozostają
-oddzielnymi częściami tego prototypu. `runs/` zawiera bazy i checkpointy,
-`data/` korpusy, `reports/` wyniki analiz. Nie usuwaj ich podczas aktualizacji.
-Po zmianie kodu działający serwer trzeba ponownie uruchomić.
+Production code, experimental scripts and historical artefacts remain
+separate parts of this prototype. `runs/` contains databases and checkpoints,
+`data/` corpora, `reports/` analysis results. Do not delete them during updates.
+After a code change, a running server has to be restarted.
 
-Audyt techniczny i lista poprawek: [raport z 2026-12-04](reports/project_audit_20261204/audit.txt).
-Dalsze poprawki i weryfikacja: [raport z 2026-12-05](reports/project_followup_20261205/audit.txt).
+Technical audit and list of fixes: [report of 2026-12-04](reports/project_audit_20261204/audit.txt).
+Further fixes and verification: [report of 2026-12-05](reports/project_followup_20261205/audit.txt).

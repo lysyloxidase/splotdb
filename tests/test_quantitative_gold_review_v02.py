@@ -209,6 +209,7 @@ class RevisionTests(Base):
         it=self.by_task('RECALL')[0];recs=self.paper_rows(it)
         recs[0]['notes']="line\u2028break; and 'quote"
         p=self.csv('u.csv',recs);r,_,_=s.summarize(self.packet,[p]);self.assertIsNone(r['reviewers']['AB']['input_warning'])
+        # 'ŁŚ' in cp1250 is deliberate test data: a CSV re-saved by Excel in a Polish locale.
         cp=self.dir/'cp.csv';cp.write_bytes(self.csv('plain.csv',self.paper_rows(it)).read_text(encoding='utf-8').replace('AB','ŁŚ').encode('cp1250'))
         r,_,_=s.summarize(self.packet,[cp]);self.assertIn('cp1250',r['reviewers']['ŁŚ']['input_warning'])
         extra=self.dir/'x.csv';text=p.read_text().splitlines();text[2]=text[2]+',EXTRA';extra.write_text('\n'.join(text)+'\n')

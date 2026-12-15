@@ -106,20 +106,20 @@ def make_html(case_data):
     # Only reveal case_id, claim, title, abstract. Absolutely no benchmark gold,
     # model predictions, original claim IDs or source provenance in this HTML.
     js_data = json.dumps(case_data, ensure_ascii=False).replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
-    return '''<!doctype html><html lang="pl"><head><meta charset="utf-8"/>
-<title>SplotDB — ślepa ocena abstraktów</title>
+    return '''<!doctype html><html lang="en"><head><meta charset="utf-8"/>
+<title>SplotDB — blind abstract review</title>
 <style>body{font:16px/1.55 system-ui,Arial,sans-serif;max-width:940px;margin:30px auto;padding:0 22px;color:#20212a}
 header{border-bottom:1px solid #ddd;margin-bottom:20px}h1{font-size:25px}h2{font-size:19px}
 .case{border:1px solid #ddd;border-radius:8px;padding:22px;margin-bottom:16px}
 .abstract{white-space:pre-wrap;background:#f7f7f7;padding:16px;border-radius:8px;line-height:1.6}
 textarea{width:100%;box-sizing:border-box;min-height:90px}select,input,button{font-size:15px;padding:9px;margin:5px 5px 5px 0}
 button{cursor:pointer} .muted{color:#666}.notice{padding:12px 16px;background:#f2f2f2;border-radius:6px}label{display:block;margin-top:12px}
-</style></head><body><header><h1>SplotDB — ślepy audyt dowodów na poziomie abstraktu</h1>
-<p class="muted">Ocena naukowa fragmentów, bez etykiet benchmarku i przewidywań modelu. Pracuj na pełnym abstrakcie.</p></header>
-<div class="notice">To próbka diagnostyczna. Oceniaj relację do <strong>całego twierdzenia</strong>, a nie prawdziwość twierdzenia w świecie. Wskaż dokładny cytat będący dowodem. Jeśli abstrakt nie wystarcza, wybierz INSUFFICIENT_EVIDENCE. Jeśli nie potrafisz ustalić odpowiedzi, wybierz UNDETERMINABLE. Dwie osoby powinny pracować niezależnie.</div>
-<label>Identyfikator recenzenta (np. R1 / R2): <input id="reviewer" value="R1" /></label>
-<p id="progress"></p><div><button id="prev">Poprzednia</button><button id="next">Następna</button>
-<button id="save">Zapisz lokalnie</button><button id="export">Eksportuj CSV</button></div>
+</style></head><body><header><h1>SplotDB — blind abstract-level evidence audit</h1>
+<p class="muted">Scientific assessment of passages, without benchmark labels or model predictions. Work from the full abstract.</p></header>
+<div class="notice">This is a diagnostic sample. Assess the relation to the <strong>whole claim</strong>, not whether the claim is true in the world. Give the exact quote that serves as evidence. If the abstract is not sufficient, choose INSUFFICIENT_EVIDENCE. If you cannot determine an answer, choose UNDETERMINABLE. Two people should work independently.</div>
+<label>Reviewer ID (e.g. R1 / R2): <input id="reviewer" value="R1" /></label>
+<p id="progress"></p><div><button id="prev">Previous</button><button id="next">Next</button>
+<button id="save">Save locally</button><button id="export">Export CSV</button></div>
 <main id="case"></main>
 <script>const CASES = '''+js_data+''';
 let idx = 0; let state = {};
@@ -130,13 +130,13 @@ function csvCell(v){return '"'+String(v??'').replaceAll('"','""')+'"'}
 function escapeHtml(v){return String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')}
 function save(){let c=CASES[idx], lab=document.getElementById('label').value, quote=document.getElementById('quote').value.trim(), notes=document.getElementById('notes').value.trim();
 state[c.case_id]={label:lab,evidence_quote:quote,notes:notes};localStorage.setItem(storageKey(),JSON.stringify(state));updateProgress()}
-function updateProgress(){document.getElementById('progress').textContent='Oceniono: '+CASES.filter(c=>state[c.case_id]?.label).length+' / '+CASES.length+' | Przypadek '+(idx+1)}
+function updateProgress(){document.getElementById('progress').textContent='Reviewed: '+CASES.filter(c=>state[c.case_id]?.label).length+' / '+CASES.length+' | Case '+(idx+1)}
 function render(){let c=CASES[idx], a=state[c.case_id]||{};
-document.getElementById('case').innerHTML='<article class="case"><h2>Przypadek '+(idx+1)+' / '+CASES.length+' — '+escapeHtml(c.case_id)+'</h2>'+ 
-'<strong>Twierdzenie</strong><p>'+escapeHtml(c.claim)+'</p><strong>Publikacja</strong><p>'+escapeHtml(c.title)+'</p><strong>Pełny abstrakt</strong><div class="abstract">'+escapeHtml(c.abstract)+'</div>'+ 
-'<label>Ocena relacji do całego twierdzenia: <select id="label"><option value="">— wybierz —</option><option>SUPPORT</option><option>REFUTE</option><option>INSUFFICIENT_EVIDENCE</option><option>UNDETERMINABLE</option></select></label>'+ 
-'<label>Fragment uzasadniający ocenę (cytat z abstraktu): <textarea id="quote" placeholder="Dokładny cytat lub: brak bezpośredniego fragmentu"></textarea></label>'+ 
-'<label>Krótka argumentacja / wątpliwości: <textarea id="notes"></textarea></label></article>';
+document.getElementById('case').innerHTML='<article class="case"><h2>Case '+(idx+1)+' / '+CASES.length+' — '+escapeHtml(c.case_id)+'</h2>'+ 
+'<strong>Claim</strong><p>'+escapeHtml(c.claim)+'</p><strong>Publication</strong><p>'+escapeHtml(c.title)+'</p><strong>Full abstract</strong><div class="abstract">'+escapeHtml(c.abstract)+'</div>'+ 
+'<label>Relation to the whole claim: <select id="label"><option value="">— choose —</option><option>SUPPORT</option><option>REFUTE</option><option>INSUFFICIENT_EVIDENCE</option><option>UNDETERMINABLE</option></select></label>'+ 
+'<label>Passage justifying the assessment (quote from the abstract): <textarea id="quote" placeholder="Exact quote, or: no direct passage"></textarea></label>'+ 
+'<label>Brief rationale / doubts: <textarea id="notes"></textarea></label></article>';
 document.getElementById('label').value=a.label||'';document.getElementById('quote').value=a.evidence_quote||'';document.getElementById('notes').value=a.notes||'';updateProgress()}
 document.getElementById('reviewer').addEventListener('change',restore);
 document.getElementById('save').addEventListener('click',save);

@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SplotDB — złoty zbiór statystyk</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SplotDB — statistics gold set</title>
 <style>
 :root{color-scheme:light;--ink:#1d2734;--muted:#596575;--border:#d9e0e7;--soft:#f5f7f9;--accent:#134d69;--ok:#147d5e;--focus:#c8e7f3;--mark:#ffe08a;--ex:#2f7fb0;--bad:#a33a2b}
 *{box-sizing:border-box}body{margin:0;font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#eef2f5}
@@ -24,29 +24,29 @@ input:focus,textarea:focus,button:focus,select:focus{outline:3px solid var(--foc
 .note{background:#fff8e1;border:1px solid #f0d98c;border-radius:9px;padding:10px 13px}
 .grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px}@media(max-width:860px){.grid{grid-template-columns:1fr}}
 </style></head><body><main>
-<div class="card"><div class="between"><div><h1>Złoty zbiór: statystyki w abstraktach</h1>
-<div class="muted">SplotDB Quantitative Evidence v0.3 · <span id="count"></span> prac · warstwowa próba niezależna od ekstraktora</div></div>
-<div class="flex"><label class="tiny">Recenzent <input type="text" id="reviewer" size="12" placeholder="inicjały"></label>
-<button class="primary" id="export">Eksportuj CSV</button></div></div>
+<div class="card"><div class="between"><div><h1>Gold set: statistics in abstracts</h1>
+<div class="muted">SplotDB Quantitative Evidence v0.3 · <span id="count"></span> papers · stratified sample independent of the extractor</div></div>
+<div class="flex"><label class="tiny">Reviewer <input type="text" id="reviewer" size="12" placeholder="initials"></label>
+<button class="primary" id="export">Export CSV</button></div></div>
 <div class="progress" style="margin-top:12px"><div class="bar" id="bar"></div></div><div class="tiny" id="prog"></div><div id="map"></div></div>
 
-<div class="card note" id="help"><b>Jak oceniać.</b> Każda praca ma dwie fazy.
-<b>Faza A (na ślepo):</b> zaznacz myszą w tekście <i>każdą</i> jawną statystykę i wybierz rodzaj: wartość p, przedział (CI/CrI z granicami), estymator efektu (HR, OR, różnica… z wartością), miara asocjacji (r, AUC), liczebność osób/zwierząt. Zaznacz minimalny fragment z liczbą, np. „HR 0.28”, „95% CI 0.12-0.63”, „43 patients”. Pomiń wiek, dawki, czasy i procenty opisowe.
-<b>Faza B:</b> po kliknięciu „Pokaż ekstrakcje” oceń każdą wzmiankę znalezioną przez narzędzie, a dla liczebności wybierz jej rzeczywistą rolę. Oceniasz wierność odczytu tekstu, nie prawdziwość wyników.
-Postęp zapisuje się w tej przeglądarce (localStorage). Eksportuj CSV regularnie.</div>
+<div class="card note" id="help"><b>How to judge.</b> Each paper has two phases.
+<b>Phase A (blind):</b> use the mouse to select <i>every</i> explicit statistic in the text and choose its kind: p-value, interval (CI/CrI with bounds), effect estimate (HR, OR, difference… with a value), association measure (r, AUC), count of people/animals. Mark the minimal span containing the number, e.g. "HR 0.28", "95% CI 0.12-0.63", "43 patients". Skip ages, doses, durations and descriptive percentages.
+<b>Phase B:</b> after clicking "Show extractions", judge every mention found by the tool, and for counts choose their actual role. You are judging how faithfully the text was read, not whether the results are true.
+Progress is saved in this browser (localStorage). Export the CSV regularly.</div>
 
 <div class="grid"><div class="card"><div class="between"><h2 id="title"></h2></div><div class="tiny" id="meta"></div><div id="secs"></div></div>
 <div><div class="card"><div class="between"><h2 id="phase"></h2><button id="reveal" class="primary"></button></div>
-<h3>Twoje zaznaczenia (faza A)</h3><div id="marks"></div>
-<div id="exwrap"><h3>Ekstrakcje narzędzia (faza B)</h3><div id="exs"></div></div>
-<h3>Uwagi do pracy</h3><textarea id="notes" placeholder="np. niejasna struktura, wątpliwe przypadki"></textarea>
-<div class="between" style="margin-top:10px"><button id="prev">← Poprzednia</button><button id="done">Oznacz jako ukończoną</button><button id="next">Następna →</button></div></div></div></div>
+<h3>Your marks (phase A)</h3><div id="marks"></div>
+<div id="exwrap"><h3>Tool extractions (phase B)</h3><div id="exs"></div></div>
+<h3>Notes on this paper</h3><textarea id="notes" placeholder="e.g. unclear structure, doubtful cases"></textarea>
+<div class="between" style="margin-top:10px"><button id="prev">← Previous</button><button id="done">Mark as completed</button><button id="next">Next →</button></div></div></div></div>
 <div id="tool"></div>
 <script type="application/json" id="packet">__PACKET_JSON__</script>
 <script>
 const P=JSON.parse(document.getElementById('packet').textContent),ITEMS=P.items,KEY='splotdb_quant_gold_v01:'+P.mentions_sha256.slice(0,12);
-const KINDS=[['P_VALUE','p'],['INTERVAL','Przedział'],['EFFECT','Efekt'],['ASSOCIATION','Asocjacja'],['COUNT','Liczebność']];
-const VERDICTS=[['CORRECT','Poprawne'],['WRONG_VALUE_OR_SPAN','Zła wartość/zakres'],['WRONG_KIND','Zły rodzaj'],['NOT_A_STATISTIC','To nie statystyka'],['UNSURE','Nie wiem']];
+const KINDS=[['P_VALUE','p'],['INTERVAL','Interval'],['EFFECT','Effect'],['ASSOCIATION','Association'],['COUNT','Count']];
+const VERDICTS=[['CORRECT','Correct'],['WRONG_VALUE_OR_SPAN','Wrong value/span'],['WRONG_KIND','Wrong kind'],['NOT_A_STATISTIC','Not a statistic'],['UNSURE','Unsure']];
 const ROLES=['ENROLLED_OR_TOTAL','ARM_OR_CONTROL_GROUP','SCREENED','EXCLUDED_OR_WITHDRAWN','COMPLETED_OR_ANALYZED','EVENT_OR_OUTCOME','SUBGROUP','DEMOGRAPHIC_SUBSET','PLANNED','OTHER_STUDY_OR_BACKGROUND','PROPORTION_DENOMINATOR','ANIMAL','NOT_A_COUNT','UNCLEAR'];
 const COUNT_KINDS=new Set(['SAMPLE_SIZE_MENTION','ANIMAL_COUNT','NON_PARTICIPANT_COUNT']);
 let S={reviewer:'',cur:0,papers:{}};
@@ -58,19 +58,19 @@ function render(){
   const it=ITEMS[S.cur],s=st(it);$('reviewer').value=S.reviewer||'';
   $('count').textContent=ITEMS.length;
   const done=ITEMS.filter(i=>S.papers[i.pmid]&&S.papers[i.pmid].completed).length;
-  $('bar').style.width=(100*done/ITEMS.length)+'%';$('prog').textContent=`Ukończone ${done}/${ITEMS.length}`;
+  $('bar').style.width=(100*done/ITEMS.length)+'%';$('prog').textContent=`Completed ${done}/${ITEMS.length}`;
   $('map').innerHTML=ITEMS.map((i,k)=>{const x=S.papers[i.pmid];return `<button class="${x&&x.completed?'done':x&&x.revealed?'a':''} ${k===S.cur?'cur':''}" data-k="${k}">${k+1}</button>`}).join('');
-  $('title').textContent=`${S.cur+1}. ${it.title}`;$('meta').textContent=`PMID ${it.pmid} · warstwa ${it.stratum}`;
+  $('title').textContent=`${S.cur+1}. ${it.title}`;$('meta').textContent=`PMID ${it.pmid} · stratum ${it.stratum}`;
   $('secs').innerHTML=it.sections.map(sec=>`<div class="sec"><div class="label">${esc(sec.label)}</div><div class="text" data-sec="${sec.index}">${segments(it,s,sec)}</div></div>`).join('');
-  $('phase').textContent=s.revealed?'Faza B: ocena ekstrakcji':'Faza A: zaznacz statystyki na ślepo';
-  $('reveal').textContent=s.revealed?'Ekstrakcje odsłonięte':'Pokaż ekstrakcje';$('reveal').disabled=s.revealed;
-  $('marks').innerHTML=s.marks.length?s.marks.map((m,k)=>`<div class="item"><span class="kind g">${m.kind}</span> <span class="raw">${esc(m.quote)}</span>${m.anchored?' <span class="tiny">(dodane po odsłonięciu)</span>':''} <button class="small" data-del="${k}">usuń</button></div>`).join(''):'<div class="tiny">Brak. Zaznacz fragment w tekście po lewej.</div>';
+  $('phase').textContent=s.revealed?'Phase B: judge the extractions':'Phase A: mark statistics blind';
+  $('reveal').textContent=s.revealed?'Extractions shown':'Show extractions';$('reveal').disabled=s.revealed;
+  $('marks').innerHTML=s.marks.length?s.marks.map((m,k)=>`<div class="item"><span class="kind g">${m.kind}</span> <span class="raw">${esc(m.quote)}</span>${m.anchored?' <span class="tiny">(added after reveal)</span>':''} <button class="small" data-del="${k}">delete</button></div>`).join(''):'<div class="tiny">None yet. Select text on the left.</div>';
   $('exwrap').style.display=s.revealed?'':'none';
   $('exs').innerHTML=!s.revealed?'':(it.extractions.length?it.extractions.map(e=>{const v=s.verdicts[e.mention_id],isc=COUNT_KINDS.has(e.kind);
     return `<div class="item ${v&&(!isc||s.roles[e.mention_id])?'judged':''}" id="x-${cssid(e.mention_id)}"><span class="kind">${e.kind}</span> <span class="raw">${esc(e.raw)}</span>
     <div class="tiny">${esc(summary(e))}</div><div class="flex" style="margin-top:5px">${VERDICTS.map(([k,l])=>`<button class="small ${k==='CORRECT'?'':'warn'} ${v===k?'on':''}" data-mid="${esc(e.mention_id)}" data-v="${k}">${l}</button>`).join('')}</div>
-    ${isc?`<div class="tiny" style="margin-top:5px">Rola (podpowiedź narzędzia ukryta): <select data-role="${esc(e.mention_id)}"><option value="">— wybierz —</option>${ROLES.map(r=>`<option ${s.roles[e.mention_id]===r?'selected':''}>${r}</option>`).join('')}</select></div>`:''}</div>`}).join(''):'<div class="tiny">Narzędzie nic tu nie znalazło.</div>');
-  $('notes').value=s.notes||'';$('done').textContent=s.completed?'Ukończona ✓':'Oznacz jako ukończoną';$('done').classList.toggle('on',s.completed);
+    ${isc?`<div class="tiny" style="margin-top:5px">Role (tool hint hidden): <select data-role="${esc(e.mention_id)}"><option value="">— choose —</option>${ROLES.map(r=>`<option ${s.roles[e.mention_id]===r?'selected':''}>${r}</option>`).join('')}</select></div>`:''}</div>`}).join(''):'<div class="tiny">The tool found nothing here.</div>');
+  $('notes').value=s.notes||'';$('done').textContent=s.completed?'Completed ✓':'Mark as completed';$('done').classList.toggle('on',s.completed);
   $('prev').disabled=S.cur===0;$('next').disabled=S.cur===ITEMS.length-1;
 }
 function cssid(s){return s.replace(/[^A-Za-z0-9_-]/g,'_')}
@@ -102,13 +102,13 @@ document.addEventListener('click',ev=>{const t=ev.target,it=ITEMS[S.cur],s=st(it
   if(t.dataset.v){s.verdicts[t.dataset.mid]=t.dataset.v;s.completed=false;save();render();return}
   const x=t.closest&&t.closest('[data-x]');if(x){const el=$('x-'+cssid(x.dataset.x));if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1000)}}});
 document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.role){const s=st(ITEMS[S.cur]);s.roles[t.dataset.role]=t.value;s.completed=false;save();render()}});
-$('reveal').onclick=()=>{const s=st(ITEMS[S.cur]);if(!s.marks.length&&!confirm('Nie zaznaczono żadnej statystyki. Odsłonić mimo to?'))return;s.revealed=true;save();render()};
+$('reveal').onclick=()=>{const s=st(ITEMS[S.cur]);if(!s.marks.length&&!confirm('No statistics are marked. Reveal anyway?'))return;s.revealed=true;save();render()};
 $('notes').oninput=()=>{st(ITEMS[S.cur]).notes=$('notes').value;save()};$('reviewer').oninput=save;
 $('prev').onclick=()=>{S.cur--;save();render();scrollTo(0,0)};$('next').onclick=()=>{S.cur++;save();render();scrollTo(0,0)};
 $('done').onclick=()=>{const it=ITEMS[S.cur],s=st(it);
-  if(!s.revealed)return alert('Najpierw zakończ fazę A i odsłoń ekstrakcje.');
+  if(!s.revealed)return alert('Finish phase A and reveal the extractions first.');
   const miss=it.extractions.filter(e=>!s.verdicts[e.mention_id]||(COUNT_KINDS.has(e.kind)&&!s.roles[e.mention_id]));
-  if(miss.length)return alert(`Brak oceny dla ${miss.length} ekstrakcji (werdykt, a dla liczebności także rola).`);
+  if(miss.length)return alert(`${miss.length} extraction(s) not judged yet (a verdict, plus a role for counts).`);
   s.completed=!s.completed;save();render()};
 $('export').onclick=()=>{save();const H=['record_type','pmid','stratum','section_index','start','end','quote','kind','mention_id','verdict','role','anchored','revealed','completed','notes','reviewer','packet_mentions_sha256'];
   const q=v=>{v=v==null?'':String(v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};const rows=[H];

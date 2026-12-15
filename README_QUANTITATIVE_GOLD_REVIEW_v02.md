@@ -42,7 +42,7 @@ open tools/quantitative_gold_review_v02.html
 
 The page records opened/revealed/completed timestamps for every paper, so the real time can be checked.
 
-**Saving.** Progress is saved in this browser's localStorage. Export a "Kopia JSON" backup regularly; it can be restored with "Importuj kopię". If a save fails, the page shows a red banner. If the page is open in a second tab, that tab becomes read-only instead of overwriting your work. Closing with unexported changes asks for confirmation. Do not re-save the exported CSV in a spreadsheet; the summarizer does tolerate a BOM and `;` delimiters.
+**Saving.** Progress is saved in this browser's localStorage. Export a "JSON backup" regularly; it can be restored with "Import backup". If a save fails, the page shows a red banner. If the page is open in a second tab, that tab becomes read-only instead of overwriting your work. Closing with unexported changes asks for confirmation. Do not re-save the exported CSV in a spreadsheet; the summarizer does tolerate a BOM and `;` delimiters.
 
 ## Summarize
 

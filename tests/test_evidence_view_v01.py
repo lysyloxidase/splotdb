@@ -17,7 +17,7 @@ def source(status='EXPLICIT_EVIDENCE', reference='REFUTE', bench='REFUTE', pred=
   'is_semantically_judged':'YES' if status=='EXPLICIT_EVIDENCE' else 'NO',
   'old_selected':'REFUTE','new_selected':pred,'new_uncertain':'UNCERTAIN',
   'p_evidence_uncalibrated':'0.91','evidence_score_type':'UNCALIBRATED_MODEL_SCORE',
-  'claim':'Testowe twierdzenie','title':'Tytuł badania','abstract':'Pełny abstrakt','selected_text':'Zdanie dowodowe','selected_sentence_ids':'[1,2]'
+  'claim':'Test claim','title':'Study title','abstract':'Full abstract','selected_text':'Evidence sentence','selected_sentence_ids':'[1,2]'
  }
 
 

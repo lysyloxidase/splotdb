@@ -13,18 +13,18 @@ with TemporaryDirectory() as directory:
     with SplotDB(Path(directory) / "research.sqlite") as db:
         db.create_collection("biomedical", 128)
         records = [
-            ("s1", "Marker zapalny IL-6 i odpowiedź immunologiczna",
+            ("s1", "Inflammatory marker IL-6 and the immune response",
              biomedical_metadata("synthetic", "example-1", evidence_type="simulation", organism="Homo sapiens")),
-            ("s2", "Wyniki eksperymentu dotyczącego markerów zapalnych",
+            ("s2", "Results of an experiment on inflammatory markers",
              biomedical_metadata("synthetic", "example-2", evidence_type="simulation", organism="Homo sapiens")),
-            ("s3", "Analiza proteomiczna próbek komórkowych",
+            ("s3", "Proteomic analysis of cell samples",
              biomedical_metadata("synthetic", "example-3", evidence_type="simulation", organism="Mus musculus")),
         ]
         for doc_id, content, metadata in records:
             db.upsert("biomedical", doc_id, content, hash_embed(content), metadata)
         db.connect("biomedical", "s2", "s1", "supports", {"method": "synthetic-example"})
         db.build_hnsw("biomedical", m=4, ef_construction=16)
-        query = "markery zapalne"
+        query = "inflammatory markers"
         results = db.search_hybrid(
             "biomedical", hash_embed(query), query,
             where={"organism": "Homo sapiens"}, limit=3,

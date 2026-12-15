@@ -1,89 +1,89 @@
 # SplotDB Evidence Detection v0.1 — research-only
 
-## Cel
+## Goal
 
-Niezależny binarny detektor rozpoznaje, czy w **cytowanym abstrakcie SciFact** istnieje adnotacja dowodowa (`ANNOTATED_EVIDENCE`) czy jej nie ma (`NO_ANNOTATED_EVIDENCE`). Drugi skrypt łączy detektor z **istniejącym** checkpointem klasyfikacji `SUPPORT`/`REFUTE` i porównuje dwuetapową predykcję z dotychczasową trzyklasową.
+An independent binary detector recognizes whether the **cited SciFact abstract** has an evidence annotation (`ANNOTATED_EVIDENCE`) or not (`NO_ANNOTATED_EVIDENCE`). A second script combines the detector with the **existing** `SUPPORT`/`REFUTE` classification checkpoint and compares the two-stage prediction with the previous three-class one.
 
-**To nie jest pełne fact-checking ani klasyfikacja prawdy naukowej.** Brak adnotacji w cytowanym abstrakcie ≠ brak dowodu w nauce. Dane ewaluacyjne podają z góry pary claim–document; SplotDB HNSW/BM25 i MedCPT nie są tu wykonywane. Przewidywane prawdopodobieństwa nie są skalibrowane.
+**This is not full fact-checking or classification of scientific truth.** No annotation in the cited abstract ≠ no evidence in science. The evaluation data provide claim–document pairs up front; SplotDB HNSW/BM25 and MedCPT are not run here. The predicted probabilities are not calibrated.
 
-## Wymagane pliki lokalne
+## Required local files
 
 - `data/scifact_official/data/claims_train.jsonl`
-- `data/scifact_official/data/claims_dev.jsonl` (opcjonalne do późniejszej eksploracji)
+- `data/scifact_official/data/claims_dev.jsonl` (optional, for later exploration)
 - `data/scifact_official/data/corpus.jsonl`
-- `runs/scifact_evidence_train_20261114_185020/best_model/` (dotychczasowy model stance)
+- `runs/scifact_evidence_train_20261114_185020/best_model/` (the previous stance model)
 
-Wymagane pakiety `torch` i `transformers`, które były już używane w poprzednich eksperymentach. ZIP zawiera tylko skrypty; nie zawiera wag modeli ani danych SciFact.
+Requires the `torch` and `transformers` packages, which were already used in previous experiments. The ZIP contains only scripts; it does not contain model weights or SciFact data.
 
-## 1. Wgraj ZIP do projektu
+## 1. Unpack the ZIP into the project
 
 ```
 cd ~/Desktop/splotdb_project
 unzip -o ~/Downloads/splotdb_evidence_detection_v01.zip -d .
 ```
 
-Zawartość: `benchmarks/scifact_detection_common.py`, `benchmarks/train_scifact_evidence_detector.py`, `benchmarks/evaluate_scifact_two_stage.py`, `tests/test_scifact_detection.py`.
+Contents: `benchmarks/scifact_detection_common.py`, `benchmarks/train_scifact_evidence_detector.py`, `benchmarks/evaluate_scifact_two_stage.py`, `tests/test_scifact_detection.py`.
 
-## 2. Uruchom testy i audyt danych bez GPU
+## 2. Run the tests and the data audit without a GPU
 
 ```
 python -m unittest discover -s tests -p test_scifact_detection.py -v
 python benchmarks/train_scifact_evidence_detector.py --dry-run
 ```
 
-Dla pełnego zbioru powinno wyjść ok. 809 twierdzeń, ok. 919 znanych par (różnice tylko gdy lokalny zbiór był modyfikowany). Trening zostanie podzielony na grupy twierdzeń 80/20 przy `seed=42`, `val_fraction=0.2` — tak samo jak wcześniejszy trening stance. Nie dzielimy przykładów jednego twierdzenia między train i holdout.
+For the full set you should get approx. 809 claims and approx. 919 known pairs (differences only if the local set was modified). Training will be split into 80/20 claim groups with `seed=42`, `val_fraction=0.2` — the same as the earlier stance training. Examples of a single claim are never split between train and holdout.
 
-## 3. Wstępny smoke test (opcjonalny)
+## 3. Initial smoke test (optional)
 
 ```
 python benchmarks/train_scifact_evidence_detector.py --limit-claims 100 --epochs 1 --batch-size 8 --max-length 256 --device mps
 ```
 
-To tworzy osobny folder. Nie wykorzystuj takiego małego modelu do oceny jakości. Jeśli brakuje któregoś labelu w losowym podziale, użyj więcej claims.
+This creates a separate folder. Do not use such a small model to assess quality. If some label is missing in the random split, use more claims.
 
-## 4. Pełny trening detektora
+## 4. Full detector training
 
 ```
 python benchmarks/train_scifact_evidence_detector.py --epochs 3 --batch-size 8 --max-length 256 --seed 42 --device mps
 ```
 
-W konsoli zobaczysz `BASELINE`, a następnie pomiary po każdej epoce. Zapisany zostanie model z największym Macro-F1 na wewnętrznym holdoucie. Zapisane pliki (lokalnie):
+In the console you will see `BASELINE`, followed by measurements after each epoch. The model with the highest Macro-F1 on the internal holdout will be saved. Saved files (locally):
 
-- `runs/scifact_detection_train_YYYYMMDD_HHMMSS/best_model/` (wagi i tokenizer)
+- `runs/scifact_detection_train_YYYYMMDD_HHMMSS/best_model/` (weights and tokenizer)
 - `summary.json`, `split.json`, `holdout_baseline.csv`, `holdout_best.csv`
 
-**Metoda:** używamy istniejącej, trzywyjściowej głowicy NLI (contradiction/entailment/neutral) i szkolimy ją *wyłącznie* do rozpoznawania binarnego: `P(EVIDENCE) = P(contradiction) + P(entailment)`. Zapobiega to losowej reinicjalizacji głowicy. Nie interpretuj pierwszych dwóch wyjść tego detektora jako kierunku dowodu po treningu; kierunek ustala osobny checkpoint stance.
+**Method:** we use the existing three-output NLI head (contradiction/entailment/neutral) and train it *only* for binary recognition: `P(EVIDENCE) = P(contradiction) + P(entailment)`. This avoids random reinitialization of the head. Do not interpret the first two outputs of this detector as the evidence direction after training; the direction is determined by a separate stance checkpoint.
 
-## 5. Porównanie pipeline 3-klasowego vs 2-etapowego
+## 5. Comparing the 3-class vs 2-stage pipeline
 
-Skopiuj dokładny folder z linii `FINISHED: runs/scifact_detection_train_...` i użyj go jako `--run-dir`:
+Copy the exact folder from the `FINISHED: runs/scifact_detection_train_...` line and use it as `--run-dir`:
 
 ```
 python benchmarks/evaluate_scifact_two_stage.py \
-  --run-dir runs/scifact_detection_train_TUTAJ_DATA \
+  --run-dir runs/scifact_detection_train_DATE_HERE \
   --split holdout \
   --device mps --batch-size 8 --max-length 256 \
   --stance-model runs/scifact_evidence_train_20261114_185020/best_model
 ```
 
-Wyniki w `runs/scifact_two_stage_holdout_.../summary.json` i `per_pair.csv`. Testujemy stały próg detektora `0.5`, bez wyszukiwania najlepszego progu na holdoucie. Porównanie odbywa się na tych samych znanych parach.
+Results are in `runs/scifact_two_stage_holdout_.../summary.json` and `per_pair.csv`. We test a fixed detector threshold of `0.5`, without searching for the best threshold on the holdout. The comparison is done on the same known pairs.
 
-Możliwa **dodatkowa ewaluacja eksploracyjna** na oficjalnym `dev` (był już wielokrotnie analizowany; nie jest świeżym blind testem):
+An optional **additional exploratory evaluation** on the official `dev` split (it has already been analyzed many times; it is not a fresh blind test):
 
 ```
 python benchmarks/evaluate_scifact_two_stage.py \
-  --run-dir runs/scifact_detection_train_TUTAJ_DATA \
+  --run-dir runs/scifact_detection_train_DATE_HERE \
   --split dev --device mps
 ```
 
-## Ważne ograniczenia
+## Important limitations
 
-1. Wcześniejszy model stance był już wybierany według **tego samego wewnętrznego holdoutu** (seed=42). Dwuetapowa ewaluacja na tym zbiorze to eksperyment rozwojowy, nie niezależne potwierdzenie. Checkpoint detektora również jest wybierany na holdoucie.
-2. Osobny detektor nie widzi prawdziwej etykiety przy predykcji; wynik binarny decyduje, czy dopuścić wynik stance, nie przepuszczamy złotych przykładów z góry.
-3. `NO_ANNOTATED_EVIDENCE` oznacza *cytowany dokument bez adnotacji* — nie wyklucza dowodów w pełnym tekście/innym artykule.
-4. Następnym etapem, dopiero jeśli wyniki będą przekonujące, jest porównanie na odłożonym zbiorze spoza aktualnego cyklu eksperymentów, a później rzeczywista integracja z wyszukiwaniem Hybrid → MedCPT → Evidence Sentence Selection → Evidence Detection → Stance.
-5. Ten kod niczego nie zmienia w SQLite i nie wysyła danych klinicznych.
+1. The earlier stance model was already selected on **the same internal holdout** (seed=42). The two-stage evaluation on this set is a development experiment, not independent confirmation. The detector checkpoint is also selected on the holdout.
+2. The separate detector does not see the true label at prediction time; the binary output decides whether to admit the stance output, and gold examples are not passed through up front.
+3. `NO_ANNOTATED_EVIDENCE` means *a cited document without annotation* — it does not rule out evidence in the full text/another article.
+4. The next stage, only if the results are convincing, is a comparison on a held-out set outside the current experiment cycle, and later actual integration with Hybrid → MedCPT → Evidence Sentence Selection → Evidence Detection → Stance retrieval.
+5. This code changes nothing in SQLite and does not send clinical data.
 
-## Co przesłać do analizy
+## What to send for analysis
 
-Wklej w rozmowie linie `FINISHED` z treningu i `DETECTOR`, `STANCE-ONLY`, `TWO-STAGE` z ewaluacji, najlepiej razem z `summary.json`.
+Paste into the conversation the `FINISHED` lines from training and the `DETECTOR`, `STANCE-ONLY`, `TWO-STAGE` lines from evaluation, ideally together with `summary.json`.

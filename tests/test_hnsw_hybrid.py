@@ -13,9 +13,9 @@ class RetrievalTests(unittest.TestCase):
         self.path = Path(self.directory.name) / "retrieval.db"
         self.db = SplotDB(self.path)
         self.db.create_collection("research", 3)
-        self.db.upsert("research", "ivf", "Ocena pęcherzyków jajnikowych w IVF", [1, 0, 0], {"topic": "IVF"})
-        self.db.upsert("research", "methods", "Metody analizy danych klinicznych", [0.8, 0.2, 0], {"topic": "IVF"})
-        self.db.upsert("research", "economic", "Raport ekonomiczny o gospodarce", [0, 1, 0], {"topic": "finance"})
+        self.db.upsert("research", "ivf", "Ovarian follicle assessment in treatment-naïve IVF patients", [1, 0, 0], {"topic": "IVF"})
+        self.db.upsert("research", "methods", "Methods for clinical data analysis", [0.8, 0.2, 0], {"topic": "IVF"})
+        self.db.upsert("research", "economic", "Economic report on the national economy", [0, 1, 0], {"topic": "finance"})
 
     def tearDown(self):
         self.db.close()
@@ -34,29 +34,29 @@ class RetrievalTests(unittest.TestCase):
         self.assertFalse(self.db.hnsw_status("research")["fresh"])
         with self.assertRaisesRegex(RuntimeError, "stale"):
             self.db.search_approx("research", [1, 0, 0])
-        self.assertEqual(self.db.search_hybrid("research", [1, 0, 0], "pęcherzyków")[0]["id"], "ivf")
+        self.assertEqual(self.db.search_hybrid("research", [1, 0, 0], "naïve")[0]["id"], "ivf")
 
     def test_bm25_and_hybrid_graph(self):
-        self.assertEqual(self.db.search_keyword("research", "pęcherzyków")[0]["id"], "ivf")
+        self.assertEqual(self.db.search_keyword("research", "naïve")[0]["id"], "ivf")
         self.db.connect("research", "ivf", "economic", "cites", {"page": 5})
         self.db.build_hnsw("research", m=4, ef_construction=16)
-        results = self.db.search_hybrid("research", [1, 0, 0], "pęcherzyków", limit=3)
+        results = self.db.search_hybrid("research", [1, 0, 0], "naïve", limit=3)
         self.assertEqual(results[0]["id"], "ivf")
         linked = next(result for result in results if result["id"] == "economic")
         self.assertIn("graph", linked["signals"])
         self.assertEqual({k: linked["linked_from"][0][k] for k in ("id", "relation")}, {"id": "ivf", "relation": "cites"})
         self.assertFalse(linked["linked_from"][0]["verified"]); self.assertNotIn("graph_bonus", linked["signals"])
-        filtered = self.db.search_keyword("research", "ekonomiczny", where={"topic": "IVF"})
+        filtered = self.db.search_keyword("research", "economic", where={"topic": "IVF"})
         self.assertEqual(filtered, [])
 
     def test_full_text_search_tracks_updates_and_deletions(self):
-        self.db.upsert("research", "change", "Alfa unikalnytermin", [0, 0, 1])
-        self.assertEqual(self.db.search_keyword("research", "unikalnytermin")[0]["id"], "change")
-        self.db.upsert("research", "change", "Beta nowytermin", [0, 0, 1])
-        self.assertEqual(self.db.search_keyword("research", "unikalnytermin"), [])
-        self.assertEqual(self.db.search_keyword("research", "nowytermin")[0]["id"], "change")
+        self.db.upsert("research", "change", "Alpha uniqueterm", [0, 0, 1])
+        self.assertEqual(self.db.search_keyword("research", "uniqueterm")[0]["id"], "change")
+        self.db.upsert("research", "change", "Beta newterm", [0, 0, 1])
+        self.assertEqual(self.db.search_keyword("research", "uniqueterm"), [])
+        self.assertEqual(self.db.search_keyword("research", "newterm")[0]["id"], "change")
         self.db.delete("research", "change")
-        self.assertEqual(self.db.search_keyword("research", "nowytermin"), [])
+        self.assertEqual(self.db.search_keyword("research", "newterm"), [])
 
     def test_small_synthetic_ann_recall(self):
         self.db.create_collection("vectors", 16)

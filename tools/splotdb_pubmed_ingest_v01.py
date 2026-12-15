@@ -119,7 +119,7 @@ class NCBIClient:
     """Fixed-host requests; conservative rate limit even when API key exists."""
     def __init__(self, email, api_key=None, delay=0.5, opener=urlopen, sleep=time.sleep, clock=time.monotonic):
         if not email or '@' not in email or len(email) > 254:
-            raise ValueError('Podaj rzeczywisty adres kontaktowy przez --email lub NCBI_EMAIL')
+            raise ValueError('Provide a real contact address via --email or NCBI_EMAIL')
         if delay < 0.4: raise ValueError('Delay must be >=0.4 s without API key')
         self.params = {'tool': TOOL_NAME, 'email': email}
         if api_key: self.params['api_key'] = api_key

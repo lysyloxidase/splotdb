@@ -67,7 +67,7 @@ class HealthVerReviewTests(unittest.TestCase):
         self.assertTrue(s.startswith('<!doctype html>'))
         self.assertIn('const ITEMS = [',s)
         self.assertNotIn('__JSON_DATA__',s)
-        self.assertIn('Eksportuj oceny (CSV)',s)
+        self.assertIn("type:'text/csv",s)  # the page offers a CSV export (its button label is not checked)
         self.assertIn('localStorage',s)
 
 

@@ -55,8 +55,8 @@ def find_scifact_db():
             continue
     if not matches:
         raise FileNotFoundError(
-            'Nie znaleziono bazy SciFact (5183 dokumenty) w runs/**/splot.db. '
-            'Sprawdź wynik: find runs -name splot.db'
+            'SciFact database (5183 documents) not found in runs/**/splot.db. '
+            'Check with: find runs -name splot.db'
         )
     _, db_path, collection = max(matches)
     return db_path, collection
@@ -132,7 +132,7 @@ def main():
     latencies = []
     with SplotDB(str(db_path)) as db:
         if not db.hnsw_status(collection)['fresh']:
-            raise RuntimeError('Indeks HNSW nieaktualny; zatrzymuję test.')
+            raise RuntimeError('HNSW index is stale; stopping the test.')
         space = embedding_space_id(MODEL, db.dimensions(collection))
         # Load/cold-warm indexes before collecting timings.
         _ = db.search_approx(collection, vectors[0].tolist(), limit=MAX_POOL, ef_search=EF_SEARCH, embedding_space=space)
